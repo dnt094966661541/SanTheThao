@@ -121,4 +121,8 @@ public partial class HistoryViewModel : ObservableObject
     [RelayCommand]
     private Task SplitAsync(Booking booking) =>
     Shell.Current.GoToAsync("Split", new Dictionary<string, object> { ["booking"] = booking });
+
+    [RelayCommand]
+    private Task PayAsync(Booking booking) =>
+    Shell.Current.GoToAsync("Payment", new Dictionary<string, object> { ["booking"] = booking });
 }

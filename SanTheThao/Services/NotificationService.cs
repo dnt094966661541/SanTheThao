@@ -128,7 +128,7 @@ public class NotificationService(HttpClient http, IBookingService bookings,
             if (!enabled) return;
 
             var upcoming = list
-                .Where(b => !b.IsCancelled && b.StartTime.AddMinutes(-ReminderLeadMinutes) > now.AddSeconds(5))
+                .Where(b => !b.IsCancelled && !b.IsPending && b.StartTime.AddMinutes(-ReminderLeadMinutes) > now.AddSeconds(5))
                 .ToList();
             if (upcoming.Count == 0) return;
 

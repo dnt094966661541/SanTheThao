@@ -72,6 +72,13 @@
                 </Grid>
             </Border>
 
+            <Label Text="Quên mật khẩu?" TextColor="{StaticResource Green}" FontSize="13"
+                   HorizontalOptions="End" IsVisible="{Binding IsPasswordMode}">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ForgotPasswordCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+
             <!-- Chọn cách nhận mã -->
             <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowChannel}">
                 <Label Text="Nhận mã xác thực qua" Style="{StaticResource SubLabel}" />
@@ -99,4 +106,5 @@
 
         </VerticalStackLayout>
     </ScrollView>
+
 </ContentPage>

@@ -60,6 +60,22 @@ namespace SanTheThao.Api_.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "MatchMessages",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    MatchId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Text = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MatchMessages", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "MatchPosts",
                 columns: table => new
                 {
@@ -80,6 +96,25 @@ namespace SanTheThao.Api_.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_MatchPosts", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Notifications",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Type = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Title = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Body = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Route = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ReadAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Notifications", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -119,6 +154,28 @@ namespace SanTheThao.Api_.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_OwnerApplications", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PaymentTransactions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    BookingId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Provider = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TxnRef = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(18,0)", precision: 18, scale: 0, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ResponseCode = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    TransactionNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    BankCode = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PaymentTransactions", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -300,7 +357,11 @@ namespace SanTheThao.Api_.Migrations
                     DiscountAmount = table.Column<decimal>(type: "decimal(18,0)", precision: 18, scale: 0, nullable: false),
                     CheckedInAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Reviewed = table.Column<bool>(type: "bit", nullable: false),
-                    RecurringId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
+                    RecurringId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    PaymentMethod = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "cash"),
+                    PaymentStatus = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false, defaultValue: "Thanh toán tại sân"),
+                    HoldExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -402,9 +463,30 @@ namespace SanTheThao.Api_.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_MatchMessages_MatchId_Id",
+                table: "MatchMessages",
+                columns: new[] { "MatchId", "Id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Notifications_UserId_Id",
+                table: "Notifications",
+                columns: new[] { "UserId", "Id" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_OtpCodes_UserId_CreatedAt",
                 table: "OtpCodes",
                 columns: new[] { "UserId", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PaymentTransactions_BookingId",
+                table: "PaymentTransactions",
+                column: "BookingId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PaymentTransactions_TxnRef",
+                table: "PaymentTransactions",
+                column: "TxnRef",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_PointTransactions_BookingId",
@@ -472,13 +554,22 @@ namespace SanTheThao.Api_.Migrations
                 name: "MatchJoins");
 
             migrationBuilder.DropTable(
+                name: "MatchMessages");
+
+            migrationBuilder.DropTable(
                 name: "MatchPosts");
+
+            migrationBuilder.DropTable(
+                name: "Notifications");
 
             migrationBuilder.DropTable(
                 name: "OtpCodes");
 
             migrationBuilder.DropTable(
                 name: "OwnerApplications");
+
+            migrationBuilder.DropTable(
+                name: "PaymentTransactions");
 
             migrationBuilder.DropTable(
                 name: "PointTransactions");

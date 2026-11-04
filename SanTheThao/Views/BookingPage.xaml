@@ -93,6 +93,55 @@
                 </Grid>
                 <Label Text="{Binding PromoMessage}" Style="{StaticResource SubLabel}" />
 
+                <!-- Phương thức thanh toán -->
+                <Label Text="Phương thức thanh toán" Style="{StaticResource SectionLabel}" Margin="0,8,0,0"
+                       IsVisible="{Binding ShowPaymentChoice}" />
+
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowPaymentChoice}">
+
+                    <Border Padding="14" StrokeShape="RoundRectangle 12" Stroke="#E5E7EB" BackgroundColor="White">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsCash}" Value="True">
+                                <Setter Property="Stroke" Value="#1B8A3A" />
+                                <Setter Property="BackgroundColor" Value="#E8F5EC" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Label Text="💵" FontSize="26" VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                <Label Text="Tiền mặt tại sân" FontAttributes="Bold" />
+                                <Label Text="Thanh toán khi bạn đến chơi" Style="{StaticResource SubLabel}" FontSize="12" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectPaymentCommand}" CommandParameter="cash" />
+                        </Border.GestureRecognizers>
+                    </Border>
+
+                    <Border Padding="14" StrokeShape="RoundRectangle 12" Stroke="#E5E7EB" BackgroundColor="White">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsVnPay}" Value="True">
+                                <Setter Property="Stroke" Value="#1B8A3A" />
+                                <Setter Property="BackgroundColor" Value="#E8F5EC" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Label Text="🏦" FontSize="26" VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                <Label Text="Chuyển khoản / thẻ (VNPay)" FontAttributes="Bold" />
+                                <Label Text="Thanh toán ngay, giữ chỗ trong 10 phút" Style="{StaticResource SubLabel}" FontSize="12" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectPaymentCommand}" CommandParameter="vnpay" />
+                        </Border.GestureRecognizers>
+                    </Border>
+                </VerticalStackLayout>
+
+                <Label Text="Đặt cố định hằng tuần thanh toán bằng tiền mặt tại sân."
+                       Style="{StaticResource SubLabel}" FontSize="12"
+                       IsVisible="{Binding RepeatWeekly}" />
+
             </VerticalStackLayout>
         </ScrollView>
 

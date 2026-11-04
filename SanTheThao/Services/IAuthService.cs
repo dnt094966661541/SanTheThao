@@ -15,5 +15,6 @@ public interface IAuthService
     Task<string?> UpdateProfileAsync(string fullName);
     Task<string?> ChangePasswordAsync(string currentPassword, string newPassword);
     Task<string?> RefreshAsync();
+    Task<string?> ResetPasswordAsync(string identifier, string code, string newPassword);
 
 }

@@ -39,6 +39,21 @@
                                IsVisible="{Binding IsCheckedIn}" />
                         <Label Text="{Binding Code, StringFormat='Mã đơn: {0}'}"
                                Style="{StaticResource SubLabel}" FontSize="12" />
+
+                        <Label Text="{Binding PaymentText}" FontSize="13"
+                               TextColor="{StaticResource Green}"
+                               IsVisible="{Binding HasPaymentText}" />
+                        <FlexLayout Wrap="Wrap" Margin="0,4,0,0">
+                            <Button Text="Đã thu tiền" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                    IsVisible="{Binding CanMarkCash}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OwnerBookingsViewModel}}, Path=MarkCashCommand}"
+                                    CommandParameter="{Binding .}" />
+                            <Button Text="Đã hoàn tiền" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                    IsVisible="{Binding CanMarkRefunded}"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OwnerBookingsViewModel}}, Path=MarkRefundedCommand}"
+                                    CommandParameter="{Binding .}" />
+                        </FlexLayout>
+
                         <Button Text="Hủy đơn" Style="{StaticResource SmallDangerButton}"
                                 HorizontalOptions="Start" Margin="0,6,0,0"
                                 IsVisible="{Binding CanCancel}"

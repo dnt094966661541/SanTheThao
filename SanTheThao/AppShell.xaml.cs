@@ -30,6 +30,8 @@ namespace SanTheThao
             Routing.RegisterRoute("MatchCreate", typeof(MatchCreatePage));
             Routing.RegisterRoute("Notifications", typeof(NotificationsPage));
             Routing.RegisterRoute("MatchChat", typeof(ChatPage));
+            Routing.RegisterRoute("Payment", typeof(PaymentPage));
+            Routing.RegisterRoute("ForgotPassword", typeof(ForgotPasswordPage));
         }
 
         // Chủ sân thấy tab Quản lý, quản trị viên thấy tab Quản trị
@@ -42,6 +44,23 @@ namespace SanTheThao
             var notifications = Handler?.MauiContext?.Services.GetService<INotificationService>();
             if (role == null) notifications?.StopPolling();
             else notifications?.StartPolling();
+        }
+        // Chuyển sang một tab khác và đưa tab đang đứng về trang gốc,
+        // để lần sau bấm vào tab đó thấy trang đầu chứ không phải trang đang dở
+        public static async Task GoToTabAsync(string tabRoute)
+        {
+            try
+            {
+                var nav = Shell.Current.Navigation;
+                if (nav.NavigationStack.Count > 1)
+                    await nav.PopToRootAsync(false);
+            }
+            catch (Exception)
+            {
+                // Không dọn được thì vẫn chuyển tab bình thường
+            }
+
+            await Shell.Current.GoToAsync($"//{tabRoute}");
         }
     }
 }

@@ -94,7 +94,7 @@ public static class OwnerEndpoints
         });
 
         g.MapDelete("/venues/{id:int}/images/{imageId:int}", async (int id, int imageId, ClaimsPrincipal me,
-                                                                    AppDbContext db, IWebHostEnvironment env) =>
+                                                                   AppDbContext db, IWebHostEnvironment env) =>
         {
             var v = await OwnVenues(me, db).FirstOrDefaultAsync(x => x.Id == id);
             if (v is null) return Results.NotFound();
@@ -145,7 +145,7 @@ public static class OwnerEndpoints
         {
             var today = DateTime.Today;
             var first = DateTime.TryParseExact(month + "-01", "yyyy-MM-dd",
-                                CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                                        CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                         ? d
                         : new DateTime(today.Year, today.Month, 1);
             var next = first.AddMonths(1);
@@ -265,6 +265,41 @@ public static class OwnerEndpoints
             p.IsActive = !p.IsActive;
             await db.SaveChangesAsync();
             return Results.Ok(p);
+        });
+
+        // ----- Xác nhận thu tiền mặt hoặc hoàn tiền cho đơn -----
+        g.MapPost("/bookings/{id:guid}/payment/{action}", async (Guid id, string action, ClaimsPrincipal me, AppDbContext db) =>
+        {
+            var ids = await OwnVenues(me, db).Select(v => v.Id).ToListAsync();
+            var b = await db.Bookings.Include(x => x.Venue)
+                .FirstOrDefaultAsync(x => x.Id == id && ids.Contains(x.VenueId));
+
+            if (b is null) return Results.NotFound();
+
+            if (action == "cash-received")
+            {
+                if (b.PaymentMethod != "cash" || b.Status != "Đã đặt" || b.PaymentStatus != "Thanh toán tại sân")
+                    return Results.BadRequest("Đơn này không ở trạng thái chờ thu tiền mặt.");
+
+                b.PaymentStatus = "Đã thu tiền mặt";
+                b.PaidAt = DateTime.Now;
+            }
+            else if (action == "refunded")
+            {
+                if (b.PaymentStatus != "Cần hoàn tiền")
+                    return Results.BadRequest("Đơn này không cần hoàn tiền.");
+
+                b.PaymentStatus = "Đã hoàn tiền";
+                Notify.Add(db, b.UserId, "booking", "Bạn đã được hoàn tiền",
+                    $"Chủ sân đã xác nhận hoàn tiền cho đơn tại {b.Venue?.Name} ngày {b.Date:dd/MM/yyyy}.");
+            }
+            else
+            {
+                return Results.BadRequest("Thao tác không hợp lệ.");
+            }
+
+            await db.SaveChangesAsync();
+            return Results.Ok();
         });
     }
 

@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -9,7 +8,8 @@ public record CreateBookingRequest(
     int VenueId,
     DateTime Date,
     List<int> Hours,
-    string? PromoCode);
+    string? PromoCode,
+    string? PaymentMethod);
 
 public record BookingDto(
     Guid Id,
@@ -26,7 +26,11 @@ public record BookingDto(
     decimal DiscountAmount,
     DateTime? CheckedInAt,
     bool Reviewed,
-    string? ImageUrl)
+    string? ImageUrl,
+    string PaymentMethod,
+    string PaymentStatus,
+    DateTime? HoldExpiresAt,
+    DateTime? PaidAt)
 {
     public static BookingDto From(Booking b) => new(
         b.Id,
@@ -46,7 +50,11 @@ public record BookingDto(
         b.DiscountAmount,
         b.CheckedInAt,
         b.Reviewed,
-        b.Venue?.ImageUrl);
+        b.Venue?.ImageUrl,
+        b.PaymentMethod,
+        b.PaymentStatus,
+        b.HoldExpiresAt,
+        b.PaidAt);
 }
 
 public record RegisterRequest(
@@ -188,3 +196,4 @@ public record VenueImageDto(
     int Id,
     string Url,
     bool IsMain);
+public record ResetPasswordRequest(string Identifier, string Code, string NewPassword);

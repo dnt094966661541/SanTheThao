@@ -13,7 +13,8 @@ public class ApiBookingService(HttpClient http) : IBookingService
             venueId = booking.VenueId,
             date = booking.Date,
             hours = booking.Hours,
-            promoCode = booking.PromoCode
+            promoCode = booking.PromoCode,
+            paymentMethod = booking.PaymentMethod
         };
 
         try
@@ -25,13 +26,16 @@ public class ApiBookingService(HttpClient http) : IBookingService
                 catch { return "Không đặt được sân. Bạn thử đăng nhập lại."; }
             }
 
-            // Lấy mã đơn và số tiền thật do server tính
+            // Lấy mã đơn, số tiền và trạng thái thật do server tính
             var created = await res.Content.ReadFromJsonAsync<Booking>();
             if (created != null)
             {
                 booking.Id = created.Id;
                 booking.TotalPrice = created.TotalPrice;
                 booking.DiscountAmount = created.DiscountAmount;
+                booking.Status = created.Status;
+                booking.PaymentStatus = created.PaymentStatus;
+                booking.HoldExpiresAt = created.HoldExpiresAt;
             }
             return null;
         }

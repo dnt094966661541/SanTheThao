@@ -11,17 +11,25 @@ public static class CustomerEndpoints
     public static void MapCustomerEndpoints(this WebApplication app)
     {
         // Đánh giá của một sân (ai cũng xem được)
-        app.MapGet("/api/venues/{id:int}/reviews", async (int id, AppDbContext db) =>
+        app.MapGet("/api/promotions/{code}", async (string code, int venueId, ClaimsPrincipal me, AppDbContext db) =>
         {
-            var query =
-                from r in db.Reviews.AsNoTracking()
-                join u in db.Users.AsNoTracking() on r.UserId equals u.Id
-                where r.VenueId == id
-                orderby r.CreatedAt descending
-                select new ReviewDto(u.FullName, r.Rating, r.Comment, r.CreatedAt);
+            var uid = UserIdOf(me);
 
-            return await query.Take(20).ToListAsync();
-        });
+            var venue = await db.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.Id == venueId);
+            if (venue is null) return Results.NotFound("Không tìm thấy sân.");
+
+            var c = code.Trim().ToUpperInvariant();
+            var p = await db.Promotions.AsNoTracking().FirstOrDefaultAsync(x => x.Code == c);
+
+            var error = PromoRules.Validate(p, venue, DateTime.Now);
+            if (error != null) return Results.BadRequest(error);
+
+            // Mỗi tài khoản chỉ dùng một mã được một lần (đơn đã hủy thì không tính)
+            if (await db.Bookings.AnyAsync(b => b.UserId == uid && b.PromoCode == p!.Code && b.Status == "Đã đặt"))
+                return Results.BadRequest("Bạn đã dùng mã này rồi. Mỗi mã chỉ dùng được một lần.");
+
+            return Results.Ok(new PromoInfo(p!.Code, p.Description, p.PercentOff, p.MaxDiscount, p.MinTotal));
+        }).RequireAuthorization();
 
         // Gửi đánh giá cho một đơn
         app.MapPost("/api/bookings/{id:guid}/review", async (Guid id, ReviewRequest req, ClaimsPrincipal me, AppDbContext db) =>

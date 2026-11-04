@@ -62,6 +62,7 @@ builder.Services.AddSingleton<IPasswordHasher<AppUser>,
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ISmsSender, SimulatedSmsSender>();
 builder.Services.AddScoped<OtpService>();
+builder.Services.AddHostedService<PendingBookingCleaner>();
 
 var app = builder.Build();
 
@@ -265,61 +266,59 @@ app.MapGet("/api/bookings", async (
     return list.Select(BookingDto.From);
 }).RequireAuthorization();
 
-// Tạo đơn đặt sân có hỗ trợ mã giảm giá.
-app.MapPost("/api/bookings", async (
-    CreateBookingRequest req,
-    ClaimsPrincipal me,
-    AppDbContext db) =>
+// Tạo đơn đặt sân có hỗ trợ mã giảm giá và thanh toán.
+app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me, AppDbContext db, IConfiguration config) =>
 {
     var uid = UserIdOf(me);
+    if (uid is null) return Results.Unauthorized();
 
-    if (uid is null)
-        return Results.Unauthorized();
-
-    var hours = req.Hours
-        .Distinct()
-        .OrderBy(h => h)
-        .ToList();
-
+    var hours = req.Hours.Distinct().OrderBy(h => h).ToList();
     if (hours.Count == 0 || hours.Any(h => h < 6 || h > 21))
         return Results.BadRequest("Khung giờ không hợp lệ.");
+
+    if (req.Date.Date < DateTime.Today)
+        return Results.BadRequest("Không đặt được ngày đã qua.");
 
     // Không cho đặt khung giờ đã kết thúc (giờ đang diễn ra thì vẫn đặt được)
     if (hours.Any(h => req.Date.Date.AddHours(h + 1) <= DateTime.Now))
         return Results.BadRequest("Có khung giờ đã qua, bạn hãy chọn giờ khác.");
 
     var venue = await db.Venues.FindAsync(req.VenueId);
-
     if (venue is null || !venue.IsActive)
         return Results.NotFound("Không tìm thấy sân.");
 
-    // Server tự tính tiền, không tin số tiền từ app gửi lên.
-    var subtotal = hours.Sum(h =>
-        Pricing.HourPrice(venue, req.Date, h));
+    var method = (req.PaymentMethod ?? "cash").Trim().ToLowerInvariant() == "vnpay" ? "vnpay" : "cash";
+    if (method == "vnpay" && !VnPayOptions.From(config).IsConfigured)
+        return Results.BadRequest("Thanh toán VNPay chưa được cấu hình trên máy chủ. Bạn hãy chọn thanh toán tiền mặt.");
+
+    // Server tự tính tiền, không tin số tiền từ app gửi lên
+    var subtotal = hours.Sum(h => Pricing.HourPrice(venue, req.Date, h));
 
     Promotion? promo = null;
     decimal discount = 0;
-
-    var code = (req.PromoCode ?? "").Trim();
+    var code = (req.PromoCode ?? "").Trim().ToUpperInvariant();
 
     if (code != "")
     {
-        promo = await db.Promotions
-            .FirstOrDefaultAsync(p => p.Code == code);
-
+        promo = await db.Promotions.FirstOrDefaultAsync(p => p.Code == code);
         var error = PromoRules.Validate(promo, venue, DateTime.Now);
+        if (error != null) return Results.BadRequest(error);
 
-        if (error != null)
-            return Results.BadRequest(error);
+        // Mỗi tài khoản chỉ dùng một mã được một lần (đơn đang chờ thanh toán cũng tính)
+        if (await db.Bookings.AnyAsync(b => b.UserId == uid.Value && b.PromoCode == promo!.Code
+                                            && (b.Status == "Đã đặt" || b.Status == "Chờ thanh toán")))
+            return Results.BadRequest("Bạn đã dùng mã này rồi. Mỗi mã chỉ dùng được một lần.");
 
         discount = PromoRules.Discount(promo!, subtotal);
-
         if (discount == 0)
-        {
-            return Results.BadRequest(
-                $"Đơn cần từ {promo!.MinTotal:N0} đ để dùng mã này.");
-        }
+            return Results.BadRequest($"Đơn cần từ {promo!.MinTotal:N0} đ để dùng mã này.");
     }
+
+    var total = subtotal - discount;
+    if (method == "vnpay" && total < 5000)
+        return Results.BadRequest("Đơn dưới 5.000 đ không thanh toán online được. Bạn hãy chọn tiền mặt.");
+
+    var holdMinutes = int.TryParse(config["VnPay:HoldMinutes"], out var hm) && hm is >= 3 and <= 60 ? hm : 10;
 
     var booking = new Booking
     {
@@ -327,9 +326,13 @@ app.MapPost("/api/bookings", async (
         VenueId = venue.Id,
         Date = req.Date.Date,
         HoursCsv = string.Join(",", hours),
-        TotalPrice = subtotal - discount,
+        TotalPrice = total,
         DiscountAmount = discount,
         PromoCode = promo?.Code,
+        PaymentMethod = method,
+        Status = method == "vnpay" ? "Chờ thanh toán" : "Đã đặt",
+        PaymentStatus = method == "vnpay" ? "Chờ thanh toán" : "Thanh toán tại sân",
+        HoldExpiresAt = method == "vnpay" ? DateTime.Now.AddMinutes(holdMinutes) : null,
         Slots = hours.Select(h => new BookingSlot
         {
             VenueId = venue.Id,
@@ -338,19 +341,15 @@ app.MapPost("/api/bookings", async (
         }).ToList()
     };
 
-    // Lưu lượt dùng mã và đơn đặt sân trong cùng giao dịch.
+    // Trừ lượt dùng mã và lưu đơn trong cùng một giao dịch:
+    // nếu đơn bị trùng giờ thì lượt dùng mã cũng được trả lại.
     await using var tx = await db.Database.BeginTransactionAsync();
 
     if (promo != null)
     {
         var updated = await db.Promotions
-            .Where(p =>
-                p.Id == promo.Id &&
-                (p.UsageLimit == 0 || p.UsedCount < p.UsageLimit))
-            .ExecuteUpdateAsync(s =>
-                s.SetProperty(
-                    p => p.UsedCount,
-                    p => p.UsedCount + 1));
+            .Where(p => p.Id == promo.Id && (p.UsageLimit == 0 || p.UsedCount < p.UsageLimit))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedCount, p => p.UsedCount + 1));
 
         if (updated == 0)
             return Results.BadRequest("Mã giảm giá đã hết lượt dùng.");
@@ -358,7 +357,9 @@ app.MapPost("/api/bookings", async (
 
     db.Bookings.Add(booking);
 
-    if (venue.OwnerId != null)
+    // Đơn tiền mặt có hiệu lực ngay nên báo cho chủ sân luôn.
+    // Đơn VNPay thì báo sau khi thanh toán thành công.
+    if (method == "cash" && venue.OwnerId != null)
     {
         var who = me.FindFirst("name")?.Value ?? "Một khách";
         var hoursText = string.Join(", ", hours.Select(h => $"{h:00}h-{h + 1:00}h"));
@@ -371,10 +372,14 @@ app.MapPost("/api/bookings", async (
         await db.SaveChangesAsync();
         await tx.CommitAsync();
     }
-    catch (DbUpdateException)
+    catch (DbUpdateException ex)
     {
-        return Results.Conflict(
-            "Có khung giờ vừa bị người khác đặt.");
+        var text = ex.InnerException?.Message ?? ex.Message;
+        app.Logger.LogError(ex, "Lỗi lưu đơn đặt sân");
+
+        return text.Contains("IX_BookingSlots", StringComparison.OrdinalIgnoreCase)
+            ? Results.Conflict("Có khung giờ vừa bị người khác đặt.")
+            : Results.BadRequest("Lỗi lưu đơn: " + text);
     }
 
     booking.Venue = venue;
@@ -383,55 +388,59 @@ app.MapPost("/api/bookings", async (
 }).RequireAuthorization();
 
 // ---------- Hủy đơn đặt sân ----------
-app.MapPost("/api/bookings/{id:guid}/cancel", async (
-    Guid id,
-    ClaimsPrincipal me,
-    AppDbContext db) =>
+app.MapPost("/api/bookings/{id:guid}/cancel", async (Guid id, ClaimsPrincipal me, AppDbContext db) =>
 {
     var b = await db.Bookings
         .Include(x => x.Slots)
         .Include(x => x.Venue)
         .FirstOrDefaultAsync(x => x.Id == id);
 
-    if (b is null)
-        return Results.NotFound();
+    if (b is null) return Results.NotFound();
 
+    // Được hủy: Admin, người đặt, hoặc chủ của sân đó
     var uid = UserIdOf(me);
+    var allowed = me.IsInRole("Admin") || b.UserId == uid || b.Venue?.OwnerId == uid;
+    if (!allowed) return Results.StatusCode(403);
 
-    // Admin, người đặt hoặc chủ sân được phép hủy.
-    var allowed =
-        me.IsInRole("Admin") ||
-        b.UserId == uid ||
-        b.Venue?.OwnerId == uid;
-
-    if (!allowed)
-        return Results.StatusCode(403);
-
-    if (b.Status != "Đã đặt")
+    if (b.Status != "Đã đặt" && b.Status != "Chờ thanh toán")
         return Results.BadRequest("Đơn này không hủy được.");
 
+    if (b.CheckedInAt != null || BookingTime.EndOf(b) <= DateTime.Now)
+        return Results.BadRequest("Đơn đã qua giờ chơi hoặc đã check-in nên không hủy được.");
+
     b.Status = "Đã hủy";
+    db.BookingSlots.RemoveRange(b.Slots);   // trả giờ lại cho người khác đặt
+
+    // Đã trả tiền rồi thì phải hoàn lại
+    var needRefund = b.PaymentStatus is "Đã thanh toán" or "Đã thu tiền mặt";
+    b.PaymentStatus = needRefund ? "Cần hoàn tiền" : "Đã hủy";
 
     var code = b.Id.ToString("N")[..8].ToUpper();
     if (b.UserId != uid)
     {
         // Chủ sân hoặc quản trị viên hủy: báo cho khách
         Notify.Add(db, b.UserId, "booking", "Đơn đặt sân đã bị hủy",
-            $"Đơn {code} tại {b.Venue?.Name} ngày {b.Date:dd/MM/yyyy} đã được chủ sân hoặc quản trị viên hủy.");
+            $"Đơn {code} tại {b.Venue?.Name} ngày {b.Date:dd/MM/yyyy} đã được chủ sân hoặc quản trị viên hủy." +
+            (needRefund ? " Bạn sẽ được hoàn tiền." : ""));
     }
     else if (b.Venue?.OwnerId != null && b.Venue.OwnerId != uid)
     {
         // Khách hủy: báo cho chủ sân
         Notify.Add(db, b.Venue.OwnerId.Value, "booking", "Khách đã hủy đơn",
-            $"Đơn {code} tại {b.Venue.Name} ngày {b.Date:dd/MM/yyyy} đã bị khách hủy.");
+            $"Đơn {code} tại {b.Venue.Name} ngày {b.Date:dd/MM/yyyy} đã bị khách hủy." +
+            (needRefund ? " Đơn đã thanh toán, bạn cần hoàn tiền cho khách." : ""));
     }
 
-    if (b.CheckedInAt != null || BookingTime.EndOf(b) <= DateTime.Now)
-        return Results.BadRequest("Đơn đã qua giờ chơi hoặc đã check-in nên không hủy được.");
-
-    db.BookingSlots.RemoveRange(b.Slots);
-
     await db.SaveChangesAsync();
+
+    // Trả lại lượt dùng mã giảm giá của đơn vừa hủy
+    if (!string.IsNullOrEmpty(b.PromoCode))
+    {
+        var usedCode = b.PromoCode;
+        await db.Promotions
+            .Where(p => p.Code == usedCode && p.UsedCount > 0)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedCount, p => p.UsedCount - 1));
+    }
 
     return Results.Ok();
 }).RequireAuthorization();
@@ -493,5 +502,6 @@ app.MapLoyaltyEndpoints();
 app.MapRecurringEndpoints();
 app.MapSplitEndpoints();
 app.MapMatchEndpoints();
+app.MapPaymentEndpoints();
 
 app.Run();

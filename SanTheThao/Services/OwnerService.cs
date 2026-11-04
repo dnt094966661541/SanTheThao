@@ -166,4 +166,16 @@ public class OwnerService(HttpClient http) : IOwnerService
         try { return await res.Content.ReadFromJsonAsync<string>() ?? "Có lỗi xảy ra."; }
         catch { return "Có lỗi xảy ra."; }
     }
+    public async Task<string?> MarkBookingPaymentAsync(Guid bookingId, string action)
+    {
+        try
+        {
+            var res = await http.PostAsync($"api/owner/bookings/{bookingId}/payment/{action}", null);
+            return res.IsSuccessStatusCode ? null : await ReadError(res);
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
 }

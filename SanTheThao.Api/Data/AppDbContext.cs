@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<MatchJoin> MatchJoins => Set<MatchJoin>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<MatchMessage> MatchMessages => Set<MatchMessage>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
@@ -202,6 +203,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         mb.Entity<MatchMessage>().Property(m => m.Text).HasMaxLength(1000);
         mb.Entity<MatchMessage>().HasIndex(m => new { m.MatchId, m.Id });
+        mb.Entity<Booking>().Property(b => b.PaymentMethod).HasMaxLength(20).HasDefaultValue("cash");
+        mb.Entity<Booking>().Property(b => b.PaymentStatus).HasMaxLength(30).HasDefaultValue("Thanh toán tại sân");
+
+        mb.Entity<PaymentTransaction>().Property(t => t.Amount).HasPrecision(18, 0);
+        mb.Entity<PaymentTransaction>().Property(t => t.TxnRef).HasMaxLength(64);
+        mb.Entity<PaymentTransaction>().HasIndex(t => t.TxnRef).IsUnique();
+        mb.Entity<PaymentTransaction>().HasIndex(t => t.BookingId);
 
     }
 }

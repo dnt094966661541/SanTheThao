@@ -40,6 +40,10 @@ public class Booking
     public DateTime? CheckedInAt { get; set; }
     public bool Reviewed { get; set; }
     public Guid? RecurringId { get; set; }
+    public string PaymentMethod { get; set; } = "cash";                  // cash, vnpay
+    public string PaymentStatus { get; set; } = "Thanh toán tại sân";
+    public DateTime? HoldExpiresAt { get; set; }                          // hạn giữ chỗ khi chờ thanh toán
+    public DateTime? PaidAt { get; set; }
 }
 
 // Mỗi dòng = một giờ của một sân trong một ngày. Dùng để khóa giờ, chống đặt trùng.

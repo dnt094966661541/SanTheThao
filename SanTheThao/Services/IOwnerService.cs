@@ -16,4 +16,5 @@ public interface IOwnerService
     Task<string?> UploadVenueImageAsync(int venueId, byte[] data, string contentType);
     Task<string?> DeleteVenueImageAsync(int venueId, int imageId);
     Task<string?> SetMainVenueImageAsync(int venueId, int imageId);
+    Task<string?> MarkBookingPaymentAsync(Guid bookingId, string action);   // cash-received hoặc refunded
 }

@@ -81,4 +81,8 @@ public static class EmailTemplates
   <p>Chúc mừng bạn đã tạo tài khoản <b>SânThểThao</b> thành công.</p>
   <p>Từ bây giờ bạn có thể tìm sân, xem giá theo từng khung giờ và đặt sân ngay trên app.</p>
   <p>Chúc bạn chơi thể thao vui vẻ!</p>");
+    public static string PasswordChanged(string name) => Wrap($@"
+  <p>Xin chào {WebUtility.HtmlEncode(name)},</p>
+  <p>Mật khẩu tài khoản <b>SânThểThao</b> của bạn vừa được đổi.</p>
+  <p>Nếu không phải bạn làm, hãy liên hệ quản trị viên ngay.</p>");
 }

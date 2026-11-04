@@ -39,4 +39,35 @@ public partial class OwnerBookingsViewModel : ObservableObject
         await _bookings.CancelAsync(booking.Id);
         await LoadAsync();
     }
+    [RelayCommand]
+    private async Task MarkCashAsync(Booking booking)
+    {
+        var yes = await Shell.Current.DisplayAlertAsync("Đã thu tiền",
+            $"Xác nhận đã thu {booking.TotalPrice:N0} đ tiền mặt của {booking.CustomerName}?", "Xác nhận", "Không");
+        if (!yes) return;
+
+        var error = await _owner.MarkBookingPaymentAsync(booking.Id, "cash-received");
+        if (error != null)
+        {
+            await Shell.Current.DisplayAlertAsync("Chưa làm được", error, "OK");
+            return;
+        }
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task MarkRefundedAsync(Booking booking)
+    {
+        var yes = await Shell.Current.DisplayAlertAsync("Đã hoàn tiền",
+            $"Xác nhận bạn đã hoàn {booking.TotalPrice:N0} đ cho {booking.CustomerName}?", "Xác nhận", "Không");
+        if (!yes) return;
+
+        var error = await _owner.MarkBookingPaymentAsync(booking.Id, "refunded");
+        if (error != null)
+        {
+            await Shell.Current.DisplayAlertAsync("Chưa làm được", error, "OK");
+            return;
+        }
+        await LoadAsync();
+    }
 }

@@ -124,6 +124,41 @@ public static class AuthEndpoints
 
             return Results.Ok(makeAuth(user));
         });
+        // ----- Quên mật khẩu: đặt lại mật khẩu bằng mã OTP (mã gửi qua /api/auth/otp/send có sẵn) -----
+        app.MapPost("/api/auth/forgot/reset", async (ResetPasswordRequest req, AppDbContext db, OtpService otp,
+            IPasswordHasher<AppUser> hasher, IEmailSender email, ILoggerFactory lf) =>
+        {
+            var code = new string((req.Code ?? "").Where(char.IsDigit).ToArray());
+            if (code.Length != 6) return Results.BadRequest("Mã gồm 6 số.");
+
+            var newPassword = req.NewPassword ?? "";
+            if (newPassword.Length < 6) return Results.BadRequest("Mật khẩu mới cần ít nhất 6 ký tự.");
+            if (newPassword.Length > 100) return Results.BadRequest("Mật khẩu quá dài.");
+
+            var user = await FindUserAsync(db, req.Identifier);
+            if (user is null) return Results.BadRequest("Mã không đúng hoặc đã hết hạn.");
+            if (user.IsLocked)
+                return Results.Json("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.", statusCode: 403);
+
+            var error = await otp.VerifyAsync(user, code);
+            if (error != null) return Results.BadRequest(error);
+
+            user.PasswordHash = hasher.HashPassword(user, newPassword);
+            user.IsVerified = true;   // nhận được mã nghĩa là chủ tài khoản
+            await db.SaveChangesAsync();
+
+            try
+            {
+                await email.SendAsync(user.Email, "Mật khẩu SânThểThao đã được đổi",
+                    EmailTemplates.PasswordChanged(user.FullName));
+            }
+            catch (Exception ex)
+            {
+                lf.CreateLogger("Auth").LogError(ex, "Không gửi được email báo đổi mật khẩu tới {Email}", user.Email);
+            }
+
+            return Results.Ok();
+        });
     }
 
     // Gửi mã qua email hoặc tin nhắn

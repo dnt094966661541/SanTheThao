@@ -263,4 +263,16 @@ public class AuthService(HttpClient http) : IAuthService
             return "Không kết nối được máy chủ.";
         }
     }
+    public async Task<string?> ResetPasswordAsync(string identifier, string code, string newPassword)
+    {
+        try
+        {
+            var res = await http.PostAsJsonAsync("api/auth/forgot/reset", new { identifier, code, newPassword });
+            return res.IsSuccessStatusCode ? null : await ReadError(res);
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
 }

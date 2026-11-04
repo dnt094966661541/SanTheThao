@@ -45,7 +45,25 @@ public partial class VenueDetailViewModel : ObservableObject
     [ObservableProperty] private string promoMessage = "";
     [ObservableProperty] private bool hasNoReviews = true;
     [ObservableProperty] private bool hasImages;
-    [ObservableProperty] private bool repeatWeekly;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPaymentChoice))]
+    private bool repeatWeekly;
+
+    // Đặt cố định hằng tuần chỉ dùng tiền mặt nên ẩn phần chọn
+    public bool ShowPaymentChoice => !RepeatWeekly;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCash))]
+    [NotifyPropertyChangedFor(nameof(IsVnPay))]
+    private string paymentMethod = "cash";
+
+    public bool IsCash => PaymentMethod == "cash";
+    public bool IsVnPay => PaymentMethod == "vnpay";
+
+    [RelayCommand]
+    private void SelectPayment(string method) => PaymentMethod = method;
+
     [ObservableProperty] private int weekIndex;
 
     [ObservableProperty]
@@ -227,7 +245,7 @@ public partial class VenueDetailViewModel : ObservableObject
             await Shell.Current.DisplayAlertAsync("Đặt sân cố định thành công",
                 $"{Venue.Name}\n{res.Created} buổi, tổng {res.Total:N0} đ{skippedText}\n" +
                 "Mã giảm giá không áp dụng cho đặt cố định.", "OK");
-            await Shell.Current.GoToAsync("//HistoryPage");
+            await AppShell.GoToTabAsync("HistoryPage");
             return;
         }
 
@@ -242,7 +260,8 @@ public partial class VenueDetailViewModel : ObservableObject
             Date = SelectedDate.Date,
             Hours = chosen.Select(s => s.Hour).ToList(),
             TotalPrice = subtotal - discount,
-            PromoCode = discount > 0 ? _promo?.Code : null
+            PromoCode = discount > 0 ? _promo?.Code : null,
+            PaymentMethod = PaymentMethod
         };
 
         var error = await _bookingService.CreateAsync(booking);
@@ -250,6 +269,13 @@ public partial class VenueDetailViewModel : ObservableObject
         {
             await Shell.Current.DisplayAlertAsync("Không đặt được", error, "OK");
             await LoadSlotsAsync();
+            return;
+        }
+
+        // Chọn VNPay: sang trang thanh toán, đơn đang được giữ chỗ
+        if (booking.PaymentMethod == "vnpay")
+        {
+            await Shell.Current.GoToAsync("Payment", new Dictionary<string, object> { ["booking"] = booking });
             return;
         }
 

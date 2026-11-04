@@ -134,6 +134,12 @@ namespace SanTheThao
             builder.Services.AddTransient<SanTheThao.Views.NotificationsPage>();
             builder.Services.AddTransient<SanTheThao.ViewModels.ChatViewModel>();
             builder.Services.AddTransient<SanTheThao.Views.ChatPage>();
+
+            builder.Services.AddSingleton<SanTheThao.Services.IPaymentService, SanTheThao.Services.PaymentService>();
+            builder.Services.AddTransient<SanTheThao.ViewModels.PaymentViewModel>();
+            builder.Services.AddTransient<SanTheThao.Views.PaymentPage>();
+            builder.Services.AddTransient<SanTheThao.ViewModels.ForgotPasswordViewModel>();
+            builder.Services.AddTransient<SanTheThao.Views.ForgotPasswordPage>();
             return builder.Build();
         }
     }

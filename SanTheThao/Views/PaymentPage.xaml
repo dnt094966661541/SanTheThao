@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             x:Class="SanTheThao.Views.PaymentPage"
+             x:DataType="vm:PaymentViewModel"
+             Title="Thanh toán">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Border Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Booking.VenueName}" Style="{StaticResource SectionLabel}" />
+                    <Label Text="{Binding Booking.Date, StringFormat='📅 {0:dd/MM/yyyy}'}" Style="{StaticResource SubLabel}" />
+                    <Label Text="{Binding Booking.HoursText, StringFormat='🕒 {0}'}" Style="{StaticResource SubLabel}" />
+                    <Label Text="{Binding Booking.DiscountText}" Style="{StaticResource SubLabel}" FontSize="12"
+                           IsVisible="{Binding Booking.HasDiscount}" />
+                    <Label Text="Số tiền cần thanh toán" Style="{StaticResource SubLabel}" Margin="0,8,0,0" />
+                    <Label Text="{Binding Booking.TotalPrice, StringFormat='{0:N0} đ'}"
+                           Style="{StaticResource PriceLabel}" FontSize="28" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="14" BackgroundColor="#FEF3D7" Stroke="#F2C94C">
+                <Label Text="{Binding CountdownText}" FontAttributes="Bold" FontSize="18"
+                       TextColor="#8A6100" HorizontalOptions="Center" />
+            </Border>
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13"
+                   HorizontalTextAlignment="Center" />
+
+            <Button Text="🏦  Thanh toán qua VNPay" Command="{Binding PayCommand}" IsEnabled="{Binding CanPay}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource Green}" />
+
+            <Label Text="{Binding StatusText}" Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" />
+
+            <Button Text="Tôi đã thanh toán xong" Style="{StaticResource OutlineButton}"
+                    Command="{Binding CheckNowCommand}" />
+            <Button Text="Để sau (đơn vẫn được giữ chỗ)" Style="{StaticResource OutlineButton}"
+                    Command="{Binding LaterCommand}" />
+            <Button Text="Hủy đơn" Style="{StaticResource DangerButton}" Command="{Binding CancelCommand}" />
+
+            <Border BackgroundColor="{StaticResource Accent}" StrokeThickness="0" Padding="12">
+                <Label Text="Bạn sẽ được chuyển sang trang của VNPay để chọn ngân hàng và thanh toán. Xong, bạn quay lại ứng dụng này, đơn sẽ tự được xác nhận."
+                       Style="{StaticResource SubLabel}" FontSize="12" />
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -14,6 +14,44 @@ namespace SanTheThao.Api_.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "ChatBlocks",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    BlockedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatBlocks", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ChatReports",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ReporterId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ReportedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    MatchId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    MessageId = table.Column<int>(type: "int", nullable: true),
+                    MessageText = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
+                    ImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Reason = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    AdminNote = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    HandledAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ChatReports", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "CostSplits",
                 columns: table => new
                 {
@@ -30,6 +68,21 @@ namespace SanTheThao.Api_.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "DeviceTokens",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Token = table.Column<string>(type: "nvarchar(400)", maxLength: 400, nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DeviceTokens", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Favorites",
                 columns: table => new
                 {
@@ -41,6 +94,63 @@ namespace SanTheThao.Api_.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Favorites", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "GroupJoinRequests",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    GroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Message = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GroupJoinRequests", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "GroupMembers",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    GroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    JoinedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GroupMembers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "GroupSessions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    GroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatorId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    VenueId = table.Column<int>(type: "int", nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    StartHour = table.Column<int>(type: "int", nullable: false),
+                    DurationHours = table.Column<int>(type: "int", nullable: false),
+                    PlayersNeeded = table.Column<int>(type: "int", nullable: false),
+                    TotalPrice = table.Column<decimal>(type: "decimal(18,0)", precision: 18, scale: 0, nullable: false),
+                    PricePerPerson = table.Column<decimal>(type: "decimal(18,0)", precision: 18, scale: 0, nullable: false),
+                    Deadline = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    BookingId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    CancelReason = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GroupSessions", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -68,6 +178,7 @@ namespace SanTheThao.Api_.Migrations
                     MatchId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Text = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: false),
+                    ImageUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
@@ -171,11 +282,30 @@ namespace SanTheThao.Api_.Migrations
                     TransactionNo = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     BankCode = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Kind = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false, defaultValue: "booking")
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PaymentTransactions", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlayGroups",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Sport = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    OwnerId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Code = table.Column<string>(type: "nvarchar(8)", maxLength: 8, nullable: false),
+                    IsPublic = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlayGroups", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -193,6 +323,27 @@ namespace SanTheThao.Api_.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PointTransactions", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PriceRules",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    VenueId = table.Column<int>(type: "int", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Percent = table.Column<int>(type: "int", nullable: false),
+                    Days = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    FromHour = table.Column<int>(type: "int", nullable: false),
+                    ToHour = table.Column<int>(type: "int", nullable: false),
+                    DateFrom = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    DateTo = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PriceRules", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -257,10 +408,139 @@ namespace SanTheThao.Api_.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SessionMembers",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    SessionId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Amount = table.Column<decimal>(type: "decimal(18,0)", precision: 18, scale: 0, nullable: false),
+                    HoldExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SessionMembers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TeamMatches",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ChallengerId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    OpponentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Sport = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    StartHour = table.Column<int>(type: "int", nullable: false),
+                    Note = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    ScoreA = table.Column<int>(type: "int", nullable: true),
+                    ScoreB = table.Column<int>(type: "int", nullable: true),
+                    ResultByTeamId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CompletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TeamMatches", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TeamMembers",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TeamId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    JoinedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TeamMembers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Teams",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Sport = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    CaptainId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Code = table.Column<string>(type: "nvarchar(8)", maxLength: 8, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Teams", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TournamentEntries",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TournamentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    GroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    JoinedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TournamentEntries", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TournamentMatches",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    TournamentId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Round = table.Column<int>(type: "int", nullable: false),
+                    GroupAId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    GroupBId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    ScoreA = table.Column<int>(type: "int", nullable: true),
+                    ScoreB = table.Column<int>(type: "int", nullable: true),
+                    SubmittedByGroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    Status = table.Column<string>(type: "nvarchar(14)", maxLength: 14, nullable: false),
+                    CompletedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TournamentMatches", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Tournaments",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Sport = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    OrganizerGroupId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatorId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    MaxGroups = table.Column<int>(type: "int", nullable: false),
+                    StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(12)", maxLength: 12, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Tournaments", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Users",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    AvatarUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     FullName = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
                     PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: false),
@@ -273,6 +553,25 @@ namespace SanTheThao.Api_.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Users", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "VenueClosures",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    VenueId = table.Column<int>(type: "int", nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    FromHour = table.Column<int>(type: "int", nullable: false),
+                    ToHour = table.Column<int>(type: "int", nullable: false),
+                    Reason = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    Note = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_VenueClosures", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -361,7 +660,10 @@ namespace SanTheThao.Api_.Migrations
                     PaymentMethod = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "cash"),
                     PaymentStatus = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false, defaultValue: "Thanh toán tại sân"),
                     HoldExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RescheduleReason = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    ClosureId = table.Column<int>(type: "int", nullable: true),
+                    SessionId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -445,16 +747,59 @@ namespace SanTheThao.Api_.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ChatBlocks_UserId_BlockedUserId",
+                table: "ChatBlocks",
+                columns: new[] { "UserId", "BlockedUserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ChatReports_ReporterId_MessageId",
+                table: "ChatReports",
+                columns: new[] { "ReporterId", "MessageId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_CostSplits_BookingId",
                 table: "CostSplits",
                 column: "BookingId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_DeviceTokens_Token",
+                table: "DeviceTokens",
+                column: "Token",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DeviceTokens_UserId",
+                table: "DeviceTokens",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Favorites_UserId_VenueId",
                 table: "Favorites",
                 columns: new[] { "UserId", "VenueId" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GroupJoinRequests_GroupId_UserId",
+                table: "GroupJoinRequests",
+                columns: new[] { "GroupId", "UserId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GroupMembers_GroupId_UserId",
+                table: "GroupMembers",
+                columns: new[] { "GroupId", "UserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GroupMembers_UserId",
+                table: "GroupMembers",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GroupSessions_GroupId_Status",
+                table: "GroupSessions",
+                columns: new[] { "GroupId", "Status" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_MatchJoins_MatchId_UserId",
@@ -489,6 +834,12 @@ namespace SanTheThao.Api_.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_PlayGroups_Code",
+                table: "PlayGroups",
+                column: "Code",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PointTransactions_BookingId",
                 table: "PointTransactions",
                 column: "BookingId",
@@ -499,6 +850,11 @@ namespace SanTheThao.Api_.Migrations
                 name: "IX_PointTransactions_UserId",
                 table: "PointTransactions",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PriceRules_VenueId",
+                table: "PriceRules",
+                column: "VenueId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Promotions_Code",
@@ -518,9 +874,63 @@ namespace SanTheThao.Api_.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_SessionMembers_SessionId_UserId",
+                table: "SessionMembers",
+                columns: new[] { "SessionId", "UserId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SplitMembers_CostSplitId",
                 table: "SplitMembers",
                 column: "CostSplitId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TeamMatches_ChallengerId",
+                table: "TeamMatches",
+                column: "ChallengerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TeamMatches_OpponentId",
+                table: "TeamMatches",
+                column: "OpponentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TeamMembers_TeamId_UserId",
+                table: "TeamMembers",
+                columns: new[] { "TeamId", "UserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TeamMembers_UserId",
+                table: "TeamMembers",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Teams_Code",
+                table: "Teams",
+                column: "Code",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Teams_Name",
+                table: "Teams",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TournamentEntries_TournamentId_GroupId",
+                table: "TournamentEntries",
+                columns: new[] { "TournamentId", "GroupId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TournamentMatches_TournamentId",
+                table: "TournamentMatches",
+                column: "TournamentId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Tournaments_Status",
+                table: "Tournaments",
+                column: "Status");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Users_Email",
@@ -536,6 +946,11 @@ namespace SanTheThao.Api_.Migrations
                 filter: "[Phone] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_VenueClosures_VenueId_Date",
+                table: "VenueClosures",
+                columns: new[] { "VenueId", "Date" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_VenueImages_VenueId",
                 table: "VenueImages",
                 column: "VenueId");
@@ -548,7 +963,25 @@ namespace SanTheThao.Api_.Migrations
                 name: "BookingSlots");
 
             migrationBuilder.DropTable(
+                name: "ChatBlocks");
+
+            migrationBuilder.DropTable(
+                name: "ChatReports");
+
+            migrationBuilder.DropTable(
+                name: "DeviceTokens");
+
+            migrationBuilder.DropTable(
                 name: "Favorites");
+
+            migrationBuilder.DropTable(
+                name: "GroupJoinRequests");
+
+            migrationBuilder.DropTable(
+                name: "GroupMembers");
+
+            migrationBuilder.DropTable(
+                name: "GroupSessions");
 
             migrationBuilder.DropTable(
                 name: "MatchJoins");
@@ -572,7 +1005,13 @@ namespace SanTheThao.Api_.Migrations
                 name: "PaymentTransactions");
 
             migrationBuilder.DropTable(
+                name: "PlayGroups");
+
+            migrationBuilder.DropTable(
                 name: "PointTransactions");
+
+            migrationBuilder.DropTable(
+                name: "PriceRules");
 
             migrationBuilder.DropTable(
                 name: "Promotions");
@@ -584,7 +1023,31 @@ namespace SanTheThao.Api_.Migrations
                 name: "Reviews");
 
             migrationBuilder.DropTable(
+                name: "SessionMembers");
+
+            migrationBuilder.DropTable(
                 name: "SplitMembers");
+
+            migrationBuilder.DropTable(
+                name: "TeamMatches");
+
+            migrationBuilder.DropTable(
+                name: "TeamMembers");
+
+            migrationBuilder.DropTable(
+                name: "Teams");
+
+            migrationBuilder.DropTable(
+                name: "TournamentEntries");
+
+            migrationBuilder.DropTable(
+                name: "TournamentMatches");
+
+            migrationBuilder.DropTable(
+                name: "Tournaments");
+
+            migrationBuilder.DropTable(
+                name: "VenueClosures");
 
             migrationBuilder.DropTable(
                 name: "VenueImages");

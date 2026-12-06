@@ -15,6 +15,7 @@ public class PaymentTransaction
     public string? BankCode { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? PaidAt { get; set; }
+    public string Kind { get; set; } = "booking";   // booking hoặc session
 }
 
 public record CreateVnPayRequest(Guid BookingId);

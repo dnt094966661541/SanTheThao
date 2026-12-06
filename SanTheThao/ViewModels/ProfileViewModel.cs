@@ -8,9 +8,8 @@ public partial class ProfileViewModel : ObservableObject
 {
     private readonly IAuthService _auth;
     private readonly ICustomerService _customer;
-    private readonly INotificationService _notifications; // Chỗ 1: Thêm dịch vụ thông báo
+    private readonly INotificationService _notifications;
 
-    // Chỗ 2: Cập nhật hàm tạo để tiêm INotificationService
     public ProfileViewModel(IAuthService auth, ICustomerService customer, INotificationService notifications)
     {
         _auth = auth;
@@ -28,15 +27,27 @@ public partial class ProfileViewModel : ObservableObject
     [ObservableProperty] private bool showApply;
     [ObservableProperty] private bool showRefresh;
 
-    // Chỗ 3: Thêm thuộc tính lưu trạng thái công tắc nhắc giờ và xử lý sự kiện thay đổi
     [ObservableProperty]
     private bool remindersEnabled = Preferences.Default.Get("reminders_enabled", true);
 
     partial void OnRemindersEnabledChanged(bool value)
     {
         Preferences.Default.Set("reminders_enabled", value);
-        _ = _notifications.SyncRemindersAsync();   // bật thì đặt lại lịch nhắc, tắt thì hủy
+        _ = _notifications.SyncRemindersAsync();
     }
+
+    // ----- Giao diện sáng/tối -----
+    public List<string> ThemeOptions { get; } = new() { "Sáng", "Tối", "Theo hệ thống" };
+
+    [ObservableProperty]
+    private int themeIndex = ThemeManager.Current switch { "dark" => 1, "system" => 2, _ => 0 };
+
+    partial void OnThemeIndexChanged(int value) =>
+        ThemeManager.Save(value switch { 1 => "dark", 2 => "system", _ => "light" });
+
+    // ----- Ảnh đại diện -----
+    [ObservableProperty] private ImageSource? avatarSource;
+    [ObservableProperty] private bool hasAvatar;
 
     public void Refresh()
     {
@@ -47,6 +58,10 @@ public partial class ProfileViewModel : ObservableObject
         var last = (u?.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
         Initial = string.IsNullOrEmpty(last) ? "?" : last[..1].ToUpper();
         ShowOwnerSection = u?.Role == "Customer";
+
+        var avatar = u?.AvatarUrl;
+        HasAvatar = !string.IsNullOrEmpty(avatar);
+        AvatarSource = HasAvatar ? ImageSource.FromUri(new Uri(ApiConfig.BaseUrl + avatar)) : null;
     }
 
     // Chỉ khách hàng mới thấy mục "Bạn có sân thể thao?"
@@ -130,9 +145,10 @@ public partial class ProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task LogoutAsync()
     {
-        _auth.Logout();
-        (Shell.Current as AppShell)?.ApplyRole(null);
-        await Shell.Current.GoToAsync("//LoginPage");
+        await _notifications.UnregisterPushAsync();   // hủy nhắc giờ và thông báo đẩy của tài khoản này
+        _notifications.StopPolling();
+        _auth.Logout();                               // xóa phiên đăng nhập
+        AppShell.ResetToLogin();                      // đóng mọi trang, về màn đăng nhập
     }
 
     [RelayCommand]
@@ -140,4 +156,60 @@ public partial class ProfileViewModel : ObservableObject
 
     [RelayCommand]
     private Task GoRecurringAsync() => Shell.Current.GoToAsync("Recurring");
+
+    [RelayCommand]
+    private async Task ChangeAvatarAsync()
+    {
+        var options = HasAvatar
+            ? new[] { "Chọn từ thư viện", "Chụp ảnh mới", "Xóa ảnh đại diện" }
+            : new[] { "Chọn từ thư viện", "Chụp ảnh mới" };
+
+        var choice = await Shell.Current.DisplayActionSheetAsync("Ảnh đại diện", "Hủy", null, options);
+        if (string.IsNullOrEmpty(choice) || choice == "Hủy") return;
+
+        string? error;
+        if (choice == "Xóa ảnh đại diện")
+        {
+            error = await _auth.RemoveAvatarAsync();
+        }
+        else
+        {
+            try
+            {
+                FileResult? file = choice == "Chụp ảnh mới"
+                    ? await MediaPicker.Default.CapturePhotoAsync()
+                    : await MediaPicker.Default.PickPhotoAsync();
+                if (file == null) return;
+
+                await using var stream = await file.OpenReadAsync();
+                using var ms = new MemoryStream();
+                await stream.CopyToAsync(ms);
+
+                if (ms.Length > 8 * 1024 * 1024)
+                {
+                    await Shell.Current.DisplayAlertAsync("Ảnh quá lớn", "Ảnh tối đa 8 MB.", "OK");
+                    return;
+                }
+
+                var type = Path.GetExtension(file.FileName).ToLowerInvariant() switch
+                {
+                    ".png" => "image/png",
+                    ".webp" => "image/webp",
+                    _ => "image/jpeg"
+                };
+                error = await _auth.UpdateAvatarAsync(ms.ToArray(), type);
+            }
+            catch (Exception)
+            {
+                error = "Không mở được ảnh. Bạn kiểm tra quyền camera hoặc thư viện ảnh.";
+            }
+        }
+
+        if (error != null)
+        {
+            await Shell.Current.DisplayAlertAsync("Chưa đổi được", error, "OK");
+            return;
+        }
+        Refresh();
+    }
 }

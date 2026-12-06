@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.ClosuresPage"
+             x:DataType="vm:ClosuresViewModel"
+             Title="Đóng sân">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="{Binding VenueName}" Style="{StaticResource SectionLabel}" />
+
+            <Border Style="{StaticResource InputBox}">
+                <DatePicker Date="{Binding Date}" MinimumDate="{Binding MinDate}"
+                            MaximumDate="{Binding MaxDate}" Format="dd/MM/yyyy" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border Style="{StaticResource InputBox}">
+                    <Picker Title="Từ giờ" ItemsSource="{Binding Hours}" SelectedIndex="{Binding FromIndex}" />
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource InputBox}">
+                    <Picker Title="Đến giờ" ItemsSource="{Binding Hours}" SelectedIndex="{Binding ToIndex}" />
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource InputBox}">
+                <Picker Title="Lý do" ItemsSource="{Binding ReasonOptions}" SelectedIndex="{Binding ReasonIndex}" />
+            </Border>
+
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding NoteText}" Placeholder="Ghi chú (không bắt buộc)" MaxLength="200" />
+            </Border>
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
+            <Button Text="Đóng sân" Style="{StaticResource DangerButton}" Command="{Binding CloseCommand}" />
+
+            <Label Text="Các lần đóng sắp tới" Style="{StaticResource SectionLabel}" Margin="0,14,0,0" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Closures}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:ClosureItem">
+                        <Border Padding="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Mở lại" Style="{StaticResource SmallButton}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ClosuresViewModel}}, Path=ReopenCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

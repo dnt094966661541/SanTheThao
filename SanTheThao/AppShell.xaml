@@ -8,11 +8,11 @@
     FlyoutBehavior="Disabled"
     Shell.TabBarForegroundColor="#1B8A3A"
     Shell.TabBarTitleColor="#1B8A3A"
-    Shell.BackgroundColor="White"
+    Shell.BackgroundColor="{AppThemeBinding Light=White, Dark=#1E221E}"
     Shell.ForegroundColor="#1B8A3A"
-    Shell.TitleColor="#222222"
-    Shell.TabBarBackgroundColor="White"
-    Shell.TabBarUnselectedColor="#9CA3AF"
+      Shell.TitleColor="{AppThemeBinding Light=#222222, Dark=#F3F4F6}"
+    Shell.TabBarBackgroundColor="{AppThemeBinding Light=White, Dark=#1E221E}"
+    Shell.TabBarUnselectedColor="{AppThemeBinding Light=#9CA3AF, Dark=#6B7280}"
     Title="SanTheThao">
 
     <ShellContent
@@ -27,9 +27,9 @@
             </ShellContent.Icon>
         </ShellContent>
 
-        <ShellContent Title="Ghép kèo" ContentTemplate="{DataTemplate views:MatchesPage}" Route="MatchesPage">
+        <ShellContent Title="Nhóm chơi" ContentTemplate="{DataTemplate views:GroupsPage}" Route="GroupsPage">
             <ShellContent.Icon>
-                <FontImageSource Glyph="🤝" Size="24" />
+                <FontImageSource Glyph="👥" Size="24" />
             </ShellContent.Icon>
         </ShellContent>
 

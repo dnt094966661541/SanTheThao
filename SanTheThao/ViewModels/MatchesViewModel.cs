@@ -70,4 +70,6 @@ public partial class MatchesViewModel : ObservableObject
 
     [RelayCommand]
     private Task OpenAsync(MatchItem match) => Shell.Current.GoToAsync($"MatchDetail?id={match.Id}");
+    [RelayCommand]
+    private Task TeamsAsync() => Shell.Current.GoToAsync("Teams");
 }

@@ -15,7 +15,7 @@
                 <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
 
                     <Border Grid.Row="0" Grid.Column="0" Padding="10" StrokeThickness="0"
-                            BackgroundColor="{StaticResource Accent}">
+                            BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}">
                         <VerticalStackLayout>
                             <Label Text="{Binding CustomersText}" FontSize="22" FontAttributes="Bold"
                                    TextColor="{StaticResource Green}" HorizontalOptions="Center" />
@@ -25,7 +25,7 @@
                     </Border>
 
                     <Border Grid.Row="0" Grid.Column="1" Padding="10" StrokeThickness="0"
-                            BackgroundColor="{StaticResource Accent}">
+                            BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}">
                         <VerticalStackLayout>
                             <Label Text="{Binding OwnersText}" FontSize="22" FontAttributes="Bold"
                                    TextColor="{StaticResource Green}" HorizontalOptions="Center" />
@@ -35,7 +35,7 @@
                     </Border>
 
                     <Border Grid.Row="0" Grid.Column="2" Padding="10" StrokeThickness="0"
-                            BackgroundColor="{StaticResource Accent}">
+                            BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}">
                         <VerticalStackLayout>
                             <Label Text="{Binding VenuesText}" FontSize="22" FontAttributes="Bold"
                                    TextColor="{StaticResource Green}" HorizontalOptions="Center" />
@@ -45,7 +45,7 @@
                     </Border>
 
                     <Border Grid.Row="1" Grid.Column="0" Padding="10" StrokeThickness="0"
-                            BackgroundColor="{StaticResource Accent}">
+                            BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}">
                         <VerticalStackLayout>
                             <Label Text="{Binding BookingsText}" FontSize="22" FontAttributes="Bold"
                                    TextColor="{StaticResource Green}" HorizontalOptions="Center" />
@@ -68,6 +68,8 @@
                 <Button Text="Hồ sơ đăng ký chủ sân" Command="{Binding ApplicationsCommand}" />
                 <Button Text="Xem tất cả đơn đặt" Style="{StaticResource OutlineButton}"
                         Command="{Binding AllBookingsCommand}" />
+                <Button Text="↩️  Hoàn tiền nhóm" Style="{StaticResource OutlineButton}"
+                        Command="{Binding RefundsCommand}" />
 
                 <Label Text="Tài khoản" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
             </VerticalStackLayout>

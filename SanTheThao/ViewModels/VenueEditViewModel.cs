@@ -19,7 +19,8 @@ public partial class VenueEditViewModel : ObservableObject
         ["Cầu lông"] = "🏸",
         ["Pickleball"] = "🏓",
         ["Tennis"] = "🎾",
-        ["Bóng rổ"] = "🏀"
+        ["Bóng rổ"] = "🏀",
+        ["Bóng chuyền"] = "🏐",
     };
 
     public VenueEditViewModel(IOwnerService owner, ICustomerService customer)

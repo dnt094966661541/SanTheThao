@@ -105,6 +105,7 @@ public class PendingBookingCleaner(IServiceScopeFactory scopes, ILogger<PendingB
             .Include(b => b.Slots)
             .Include(b => b.Venue)
             .Where(b => b.Status == "Chờ thanh toán" && b.HoldExpiresAt != null && b.HoldExpiresAt < cutoff)
+            .OrderBy(b => b.Id)
             .Take(50)
             .ToListAsync(stop);
 

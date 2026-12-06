@@ -9,13 +9,27 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
 
-            <Border WidthRequest="96" HeightRequest="96" Padding="0" StrokeThickness="0"
-                    StrokeShape="Ellipse" BackgroundColor="{StaticResource Accent}"
-                    HorizontalOptions="Center" Margin="0,8,0,0">
-                <Label Text="{Binding Initial}" FontSize="40" FontAttributes="Bold"
-                       TextColor="{StaticResource Green}"
-                       HorizontalOptions="Center" VerticalOptions="Center" />
-            </Border>
+            <Grid WidthRequest="104" HeightRequest="104" HorizontalOptions="Center" Margin="0,8,0,0">
+                <Border WidthRequest="96" HeightRequest="96" Padding="0" StrokeThickness="0" StrokeShape="Ellipse"
+                        BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}"
+                        HorizontalOptions="Start" VerticalOptions="Start">
+                    <Grid>
+                        <Label Text="{Binding Initial}" FontSize="40" FontAttributes="Bold"
+                               TextColor="{StaticResource Green}"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                        <Image Source="{Binding AvatarSource}" Aspect="AspectFill" IsVisible="{Binding HasAvatar}" />
+                    </Grid>
+                </Border>
+                <Border WidthRequest="32" HeightRequest="32" Padding="0" StrokeThickness="0" StrokeShape="Ellipse"
+                        BackgroundColor="{StaticResource Green}" HorizontalOptions="End" VerticalOptions="End">
+                    <Label Text="📷" FontSize="15" HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ChangeAvatarCommand}" />
+                </Grid.GestureRecognizers>
+            </Grid>
+            <Label Text="Chạm vào ảnh để đổi" Style="{StaticResource SubLabel}" FontSize="12"
+                   HorizontalOptions="Center" />
 
             <Label Text="{Binding FullName}" Style="{StaticResource TitleLabel}" HorizontalOptions="Center" />
             <Label Text="{Binding Email}" Style="{StaticResource SubLabel}" HorizontalOptions="Center" />
@@ -96,6 +110,16 @@
                         <Label Grid.Column="1" Text="Nhắc giờ chơi (trước 1 tiếng)" FontSize="15" VerticalOptions="Center" />
                         <Switch Grid.Column="2" IsToggled="{Binding RemindersEnabled}"
                                 OnColor="{StaticResource Green}" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="#E5E7EB" />
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="16,6">
+                        <Label Text="🌓" FontSize="18" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="Giao diện" FontSize="15" VerticalOptions="Center" />
+                        <Picker Grid.Column="2" ItemsSource="{Binding ThemeOptions}"
+                                SelectedIndex="{Binding ThemeIndex}" WidthRequest="140"
+                                HorizontalTextAlignment="End" />
                     </Grid>
 
                 </VerticalStackLayout>

@@ -33,6 +33,9 @@ public static class RecurringEndpoints
             var dates = Enumerable.Range(0, req.Weeks).Select(i => start.AddDays(7 * i)).ToList();
             var taken = await db.BookingSlots.AsNoTracking()
                 .Where(s => s.VenueId == venue.Id && dates.Contains(s.Date)).ToListAsync();
+            var closures = await db.VenueClosures.AsNoTracking()
+                .Where(c => c.VenueId == venue.Id && dates.Contains(c.Date)).ToListAsync();
+            var rules = await db.PriceRules.AsNoTracking().Where(r => r.VenueId == venue.Id && r.IsActive).ToListAsync();
 
             var rec = new RecurringBooking
             {
@@ -55,6 +58,11 @@ public static class RecurringEndpoints
                     skipped.Add($"{date:dd/MM/yyyy} (đã qua giờ)");
                     continue;
                 }
+                if (hours.Any(h => closures.Any(c => c.Date == date && h >= c.FromHour && h < c.ToHour)))
+                {
+                    skipped.Add($"{date:dd/MM/yyyy} (sân đóng cửa)");
+                    continue;
+                }
                 if (hours.Any(h => taken.Any(t => t.Date == date && t.Hour == h)))
                 {
                     skipped.Add($"{date:dd/MM/yyyy} (trùng giờ)");
@@ -67,7 +75,7 @@ public static class RecurringEndpoints
                     VenueId = venue.Id,
                     Date = date,
                     HoursCsv = rec.HoursCsv,
-                    TotalPrice = hours.Sum(h => Pricing.HourPrice(venue, date, h)),
+                    TotalPrice = hours.Sum(h => Pricing.Adjusted(venue, date, h, rules).Price),
                     RecurringId = rec.Id,
                     Slots = hours.Select(h => new BookingSlot { VenueId = venue.Id, Date = date, Hour = h }).ToList()
                 });

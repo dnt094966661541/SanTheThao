@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             x:Class="SanTheThao.Views.SessionCreatePage"
+             x:DataType="vm:SessionCreateViewModel"
+             Title="Tạo lịch chơi">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="{Binding HeaderText}" Style="{StaticResource SubLabel}" />
+
+            <Label Text="Sân" FontAttributes="Bold" Margin="0,8,0,0" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding VenueNames}" SelectedIndex="{Binding VenueIndex}" />
+            </Border>
+
+            <Label Text="Ngày chơi" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <DatePicker Date="{Binding Date}" MinimumDate="{Binding MinDate}"
+                            MaximumDate="{Binding MaxDate}" Format="dd/MM/yyyy" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Giờ bắt đầu" FontAttributes="Bold" />
+                    <Border Style="{StaticResource InputBox}">
+                        <Picker ItemsSource="{Binding StartHours}" SelectedIndex="{Binding StartIndex}" />
+                    </Border>
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                    <Label Text="Thời lượng" FontAttributes="Bold" />
+                    <Border Style="{StaticResource InputBox}">
+                        <Picker ItemsSource="{Binding Durations}" SelectedIndex="{Binding DurationIndex}" />
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+
+            <Label Text="Số người cần (đủ số này thì sân được đặt)" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding PlayerOptions}" SelectedIndex="{Binding PlayersIndex}" />
+            </Border>
+
+            <Label Text="Hạn đóng tiền" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding DeadlineOptions}" SelectedIndex="{Binding DeadlineIndex}" />
+            </Border>
+
+            <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="12">
+                <Label Text="{Binding PreviewText}" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+            </Border>
+
+            <Label Text="Đến hạn mà chưa đủ người thì lịch tự hủy và ai đã đóng tiền được hoàn tiền."
+                   Style="{StaticResource SubLabel}" FontSize="12" />
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
+            <Button Text="Tạo lịch chơi" Command="{Binding SaveCommand}" Margin="0,4,0,16" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

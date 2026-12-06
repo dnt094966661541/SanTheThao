@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             x:Class="SanTheThao.Views.SplitQrPage"
+             x:DataType="vm:SplitQrViewModel"
+             Title="Mã VietQR">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+
+            <Label Text="{Binding TitleText}" Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" />
+            <Label Text="{Binding AmountText}" Style="{StaticResource PriceLabel}" FontSize="32"
+                   HorizontalOptions="Center" />
+
+            <!-- Nền trắng để mã dễ quét -->
+            <Border BackgroundColor="White" Padding="16" HorizontalOptions="Center" StrokeShape="RoundRectangle 16">
+                <Image Source="{Binding QrImage}" WidthRequest="280" HeightRequest="280" />
+            </Border>
+
+            <Label Text="{Binding DetailText}" HorizontalTextAlignment="Center" />
+
+            <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="12">
+                <Label Text="Mở ứng dụng ngân hàng, chọn quét mã QR. Số tiền và nội dung chuyển khoản được điền sẵn."
+                       Style="{StaticResource SubLabel}" FontSize="12" HorizontalTextAlignment="Center" />
+            </Border>
+
+            <Button Text="📤  Gửi ảnh mã QR" Command="{Binding ShareCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

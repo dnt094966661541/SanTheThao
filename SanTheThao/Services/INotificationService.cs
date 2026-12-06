@@ -13,6 +13,7 @@ public interface INotificationService
     Task<List<NotificationItem>> GetAllAsync();
     Task MarkReadAsync(int id);
     Task MarkAllReadAsync();
+    Task UnregisterPushAsync();
 
     // Đặt lại lịch nhắc giờ chơi cho các đơn sắp tới
     Task SyncRemindersAsync();

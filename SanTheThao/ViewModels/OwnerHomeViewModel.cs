@@ -94,4 +94,13 @@ public partial class OwnerHomeViewModel : ObservableObject
     [RelayCommand]
     private Task PromosAsync()
         => Shell.Current.GoToAsync("OwnerPromos");
+    [RelayCommand]
+    private Task PriceRulesAsync(Venue venue) =>
+    Shell.Current.GoToAsync($"PriceRules?id={venue.Id}&name={Uri.EscapeDataString(venue.Name)}");
+
+    [RelayCommand]
+    private Task ClosuresAsync(Venue venue) =>
+        Shell.Current.GoToAsync($"Closures?id={venue.Id}&name={Uri.EscapeDataString(venue.Name)}");
+    [RelayCommand]
+    private Task InsightsAsync() => Shell.Current.GoToAsync("OwnerInsights");
 }

@@ -110,6 +110,35 @@ public class NotificationService(HttpClient http, IBookingService bookings,
         }
     }
 
+    // Gọi khi đăng xuất: hủy nhắc giờ của tài khoản này và hủy đăng ký thông báo đẩy (nếu có)
+    public async Task UnregisterPushAsync()
+    {
+        try
+        {
+            if (auth.CurrentUser is { Role: not "Admin" })
+            {
+                foreach (var b in await bookings.GetAllAsync())
+                    reminder.Cancel(b.ReminderId);
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        try
+        {
+            var token = Preferences.Default.Get("fcm_token", "");
+            if (!string.IsNullOrEmpty(token))
+            {
+                await http.DeleteAsync($"api/devices?token={Uri.EscapeDataString(token)}");
+                Preferences.Default.Remove("fcm_token");
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     // ----- Nhắc giờ chơi -----
     public async Task SyncRemindersAsync()
     {

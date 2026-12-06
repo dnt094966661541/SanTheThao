@@ -2,76 +2,76 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Bảng màu -->
     <Color x:Key="Green">#1B8A3A</Color>
+    <Color x:Key="Danger">#D32F2F</Color>
+
+    <!-- Giữ lại để các trang cũ vẫn biên dịch được -->
     <Color x:Key="Surface">#F5F7F5</Color>
     <Color x:Key="TextMain">#222222</Color>
     <Color x:Key="TextSub">#6B7280</Color>
     <Color x:Key="Accent">#E8F5EC</Color>
     <Color x:Key="CardWhite">#FFFFFF</Color>
-    <Color x:Key="Danger">#D32F2F</Color>
     <Color x:Key="DangerBg">#FDECEA</Color>
     <SolidColorBrush x:Key="LineBrush" Color="#E5E7EB" />
 
-    <!-- Nền mọi trang -->
     <Style TargetType="Page" ApplyToDerivedTypes="True">
-        <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F5F7F5, Dark=#121512}" />
     </Style>
 
     <!-- Chữ -->
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
         <Setter Property="FontSize" Value="14" />
     </Style>
     <Style x:Key="TitleLabel" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontAttributes" Value="Bold" />
     </Style>
     <Style x:Key="SectionLabel" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontAttributes" Value="Bold" />
     </Style>
     <Style x:Key="SubLabel" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource TextSub}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
         <Setter Property="FontSize" Value="13" />
     </Style>
     <Style x:Key="PriceLabel" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource Green}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#1B8A3A, Dark=#4ADE80}" />
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontAttributes" Value="Bold" />
     </Style>
 
     <!-- Ô nhập -->
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource TextSub}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
     <Style TargetType="Editor">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource TextSub}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
     <Style TargetType="Picker">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
-        <Setter Property="TitleColor" Value="{StaticResource TextSub}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
+        <Setter Property="TitleColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
     <Style TargetType="DatePicker">
-        <Setter Property="TextColor" Value="{StaticResource TextMain}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#222222, Dark=#F3F4F6}" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
 
     <!-- Khung thẻ -->
     <Style TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource CardWhite}" />
-        <Setter Property="Stroke" Value="{StaticResource LineBrush}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#1E221E}" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#2F352F}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape">
             <Setter.Value>
@@ -80,8 +80,8 @@
         </Setter>
     </Style>
     <Style x:Key="InputBox" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource CardWhite}" />
-        <Setter Property="Stroke" Value="{StaticResource LineBrush}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#1E221E}" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#2F352F}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="HeightRequest" Value="50" />
@@ -92,7 +92,7 @@
         </Setter>
     </Style>
     <Style x:Key="Badge" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="HorizontalOptions" Value="Start" />
@@ -126,9 +126,9 @@
         </Setter>
     </Style>
     <Style x:Key="OutlineButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Green}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#1B8A3A, Dark=#4ADE80}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="BorderColor" Value="{StaticResource Green}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light=#1B8A3A, Dark=#4ADE80}" />
         <Setter Property="BorderWidth" Value="1.5" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontAttributes" Value="Bold" />
@@ -142,13 +142,13 @@
         <Setter Property="Padding" Value="14,0" />
     </Style>
     <Style x:Key="SmallDangerButton" TargetType="Button" BasedOn="{StaticResource SmallButton}">
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
-        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#D32F2F, Dark=#F87171}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D32F2F, Dark=#F87171}" />
     </Style>
     <Style x:Key="DangerButton" TargetType="Button">
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
-        <Setter Property="BackgroundColor" Value="{StaticResource DangerBg}" />
-        <Setter Property="BorderColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#D32F2F, Dark=#F87171}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEA, Dark=#3A1F1F}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light=#D32F2F, Dark=#F87171}" />
         <Setter Property="BorderWidth" Value="1.5" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontAttributes" Value="Bold" />

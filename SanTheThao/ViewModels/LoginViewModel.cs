@@ -216,4 +216,7 @@ public partial class LoginViewModel : ObservableObject
         if (await _auth.TryRestoreAsync())
             await EnterAppAsync();
     }
+    [RelayCommand]
+    private Task ForgotPasswordAsync() =>
+    Shell.Current.GoToAsync($"ForgotPassword?identifier={Uri.EscapeDataString(Email ?? "")}");
 }

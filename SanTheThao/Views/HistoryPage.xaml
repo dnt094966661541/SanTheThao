@@ -15,8 +15,7 @@
             <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Filters}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="models:SportChip">
-                        <Border Padding="16,8" StrokeShape="RoundRectangle 20"
-                                BackgroundColor="{StaticResource CardWhite}">
+                        <Border Padding="16,8" StrokeShape="RoundRectangle 20">
                             <Label Text="{Binding Name}" FontSize="14">
                                 <Label.Triggers>
                                     <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
@@ -77,8 +76,14 @@
                                     <Label Text="{Binding PaymentText}" FontSize="12"
                                            TextColor="{StaticResource Green}"
                                            IsVisible="{Binding HasPaymentText}" />
+                                    <Label Text="{Binding RescheduleReason, StringFormat='⚠️ {0}'}" FontSize="12" TextColor="#B7791F"
+                                           IsVisible="{Binding NeedsReschedule}" />
 
                                     <FlexLayout Wrap="Wrap" Margin="0,6,0,0">
+                                        <Button Text="Đổi lịch miễn phí" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                                IsVisible="{Binding NeedsReschedule}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=RescheduleCommand}"
+                                                CommandParameter="{Binding .}" />
                                         <Button Text="Thanh toán" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
                                                 IsVisible="{Binding IsPending}"
                                                 Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=PayCommand}"

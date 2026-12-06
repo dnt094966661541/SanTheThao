@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.PriceRulesPage"
+             x:DataType="vm:PriceRulesViewModel"
+             Title="Giá linh hoạt">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="{Binding VenueName}" Style="{StaticResource SectionLabel}" />
+            <Label Text="Quy tắc được cộng dồn lên giá gốc của sân. Ví dụ giảm 20% giờ vắng, tăng 30% dịp Tết."
+                   Style="{StaticResource SubLabel}" />
+
+            <VerticalStackLayout Spacing="8" Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding Rules}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:PriceRuleItem">
+                        <Border Padding="12">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="{Binding Title}" FontAttributes="Bold" TextColor="{Binding PercentColor}" />
+                                <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" />
+                                <Label Text="{Binding StatusText}" FontSize="12" TextColor="{Binding StatusColor}" />
+                                <HorizontalStackLayout Spacing="8" Margin="0,4,0,0">
+                                    <Button Text="{Binding ToggleText}" Style="{StaticResource SmallButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PriceRulesViewModel}}, Path=ToggleCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Xóa" Style="{StaticResource SmallDangerButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PriceRulesViewModel}}, Path=DeleteCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="Thêm quy tắc" Style="{StaticResource SectionLabel}" Margin="0,14,0,0" />
+
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding RuleName}" Placeholder="Tên quy tắc, ví dụ: Giờ vắng" MaxLength="40" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border Style="{StaticResource InputBox}">
+                    <Picker ItemsSource="{Binding KindOptions}" SelectedIndex="{Binding KindIndex}" />
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource InputBox}">
+                    <Entry Text="{Binding PercentText}" Keyboard="Numeric" Placeholder="Phần trăm" />
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding DayOptions}" SelectedIndex="{Binding DayIndex}" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Border Style="{StaticResource InputBox}">
+                    <Picker Title="Từ giờ" ItemsSource="{Binding Hours}" SelectedIndex="{Binding FromIndex}" />
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource InputBox}">
+                    <Picker Title="Đến giờ" ItemsSource="{Binding Hours}" SelectedIndex="{Binding ToIndex}" />
+                </Border>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Chỉ áp dụng trong khoảng ngày (ví dụ Tết)" VerticalOptions="Center" />
+                <Switch Grid.Column="1" IsToggled="{Binding UseDates}" OnColor="{StaticResource Green}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding UseDates}">
+                <Border Style="{StaticResource InputBox}">
+                    <DatePicker Date="{Binding DateFrom}" Format="dd/MM/yyyy" />
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource InputBox}">
+                    <DatePicker Date="{Binding DateTo}" Format="dd/MM/yyyy" />
+                </Border>
+            </Grid>
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
+            <Button Text="Thêm quy tắc" Command="{Binding AddCommand}" Margin="0,0,0,16" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

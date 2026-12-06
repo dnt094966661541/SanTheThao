@@ -30,7 +30,8 @@ public record BookingDto(
     string PaymentMethod,
     string PaymentStatus,
     DateTime? HoldExpiresAt,
-    DateTime? PaidAt)
+    DateTime? PaidAt,
+    string? RescheduleReason)
 {
     public static BookingDto From(Booking b) => new(
         b.Id,
@@ -54,7 +55,8 @@ public record BookingDto(
         b.PaymentMethod,
         b.PaymentStatus,
         b.HoldExpiresAt,
-        b.PaidAt);
+        b.PaidAt,
+        b.RescheduleReason);
 }
 
 public record RegisterRequest(
@@ -85,12 +87,7 @@ public record LoginRequest(
     string Email,
     string Password);
 
-public record AuthResponse(
-    string Token,
-    string FullName,
-    string Email,
-    string Role,
-    DateTime ExpiresAt);
+public record AuthResponse(string Token, string FullName, string Email, string Role, DateTime ExpiresAt, string? AvatarUrl);
 
 public record VenueRequest(
     string Name,

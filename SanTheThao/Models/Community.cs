@@ -96,6 +96,7 @@ public class SplitMemberItem
     public Color StatusBackColor => Color.FromArgb(Paid ? "#E8F5EC" : "#FEF3D7");
     public bool CanToggle => !IsOwner;
     public string ToggleText => Paid ? "Bỏ đánh dấu" : "Đánh dấu đã trả";
+    public bool CanShowQr => !IsOwner && !Paid;
 }
 
 public class SplitInfo

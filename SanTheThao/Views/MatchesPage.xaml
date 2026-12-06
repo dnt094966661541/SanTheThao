@@ -9,15 +9,17 @@
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16,12,16,0" RowSpacing="10">
 
-        <Button Grid.Row="0" Text="➕  Đăng kèo tìm người chơi" Command="{Binding CreateCommand}" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Button Text="➕  Đăng kèo tìm người chơi" Command="{Binding CreateCommand}" />
+            <Button Grid.Column="1" Text="🏆 Đội" Style="{StaticResource OutlineButton}" Command="{Binding TeamsCommand}" />
+        </Grid>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <ScrollView Grid.Column="0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Chips}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="models:SportChip">
-                            <Border Padding="14,8" StrokeShape="RoundRectangle 20"
-                                    BackgroundColor="{StaticResource CardWhite}">
+                            <Border Padding="14,8" StrokeShape="RoundRectangle 20">
                                 <Label Text="{Binding Name}" FontSize="14">
                                     <Label.Triggers>
                                         <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">

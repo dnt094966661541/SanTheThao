@@ -13,18 +13,21 @@ public partial class VenueDetailViewModel : ObservableObject
     private readonly IBookingService _bookingService;
     private readonly ICustomerService _customer;
     private readonly ICommunityService _community;
+    private readonly IScheduleService _schedule;
     private PromoInfo? _promo;
 
     public VenueDetailViewModel(
         IVenueService venueService,
         IBookingService bookingService,
         ICustomerService customer,
-        ICommunityService community)
+        ICommunityService community,
+        IScheduleService schedule)
     {
         _venueService = venueService;
         _bookingService = bookingService;
         _customer = customer;
         _community = community;
+        _schedule = schedule;
     }
 
     public string VenueId { get; set; } = "";
@@ -131,21 +134,21 @@ public partial class VenueDetailViewModel : ObservableObject
     private async Task LoadSlotsAsync()
     {
         if (Venue == null) return;
-
-        var booked = await _bookingService.GetBookedHoursAsync(Venue.Id, SelectedDate);
-
+        List<HourInfo> hours;
+        try { hours = await _schedule.GetHoursAsync(Venue.Id, SelectedDate); }
+        catch (Exception) { hours = new(); }
         Slots.Clear();
-        for (int hour = 6; hour < 22; hour++)
+        foreach (var h in hours)
         {
-            var isPast = SelectedDate.Date.AddHours(hour + 1) <= DateTime.Now;
+            var isPast = SelectedDate.Date.AddHours(h.Hour + 1) <= DateTime.Now;
             Slots.Add(new TimeSlot
             {
-                Hour = hour,
-                Price = Venue.PriceAt(SelectedDate, hour),
-                IsBooked = booked.Contains(hour) || isPast
+                Hour = h.Hour,
+                Price = h.Price,
+                Note = h.Closed ? "Đóng cửa" : h.Note,
+                IsBooked = h.Booked || h.Closed || isPast
             });
         }
-
         UpdateTotal();
     }
 
@@ -193,8 +196,7 @@ public partial class VenueDetailViewModel : ObservableObject
         return d;
     }
 
-    private decimal Subtotal() =>
-        Venue == null ? 0 : Slots.Where(s => s.IsSelected).Sum(s => Venue.PriceAt(SelectedDate, s.Hour));
+    private decimal Subtotal() => Slots.Where(s => s.IsSelected).Sum(s => s.Price);
 
     private void UpdateTotal()
     {

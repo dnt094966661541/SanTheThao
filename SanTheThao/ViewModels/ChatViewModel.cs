@@ -10,12 +10,13 @@ namespace SanTheThao.ViewModels;
 public partial class ChatViewModel : ObservableObject
 {
     // Dấu hiệu máy chủ báo mình không còn trong nhóm
-    private const string ForbiddenMarker = "Chỉ chủ kèo";
+    private const string ForbiddenMarker = "Chỉ thành viên";
 
     private readonly ICommunityService _svc;
     private IDispatcherTimer? _timer;
     private Guid _id;
     private int _lastId;
+    private int _session;
     private bool _busy;
 
     public ChatViewModel(ICommunityService svc)
@@ -43,6 +44,7 @@ public partial class ChatViewModel : ObservableObject
     public async Task StartAsync()
     {
         if (!Guid.TryParse(MatchId, out _id)) return;
+        _session = Session.Version;
 
         _lastId = 0;
         Messages.Clear();
@@ -67,6 +69,7 @@ public partial class ChatViewModel : ObservableObject
 
     private async Task RefreshAsync()
     {
+        if (_session != Session.Version) { Stop(); return; }
         if (_busy) return;
         _busy = true;
         try

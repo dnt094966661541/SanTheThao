@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.TournamentDetailPage"
+             x:DataType="vm:TournamentDetailViewModel"
+             Title="Giải đấu">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+
+            <Border Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Tournament.Title}" Style="{StaticResource TitleLabel}" />
+                    <Label Text="{Binding Tournament.Sub}" Style="{StaticResource SubLabel}" />
+                    <Label Text="{Binding Tournament.Organizer}" Style="{StaticResource SubLabel}" FontSize="12" />
+                    <Label Text="{Binding Tournament.Description}" IsVisible="{Binding Tournament.HasDescription}" />
+                    <Label Text="{Binding Tournament.Status, StringFormat='Trạng thái: {0}'}" FontAttributes="Bold"
+                           TextColor="{StaticResource Green}" />
+                    <Label Text="{Binding Tournament.ChampionText}" FontAttributes="Bold" FontSize="16"
+                           IsVisible="{Binding Tournament.HasChampion}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Đăng ký nhóm của tôi" Command="{Binding RegisterCommand}" IsVisible="{Binding CanRegister}" />
+            <Button Text="▶ Bắt đầu giải" Command="{Binding StartCommand}" IsVisible="{Binding CanStart}" />
+
+            <!-- Các nhóm tham gia -->
+            <Label Text="Các nhóm tham gia" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Entries}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:TournamentEntryItem">
+                        <Border Padding="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Text}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Sub}" Style="{StaticResource SubLabel}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Gỡ nhóm" Style="{StaticResource SmallDangerButton}"
+                                        IsVisible="{Binding CanRemove}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TournamentDetailViewModel}}, Path=RemoveCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Bảng xếp hạng -->
+            <Label Text="Bảng xếp hạng" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" IsVisible="{Binding ShowStandings}" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Standings}" IsVisible="{Binding ShowStandings}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:StandingRow">
+                        <Border Padding="12">
+                            <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding RankText}" FontSize="22" FontAttributes="Bold"
+                                       VerticalOptions="Center" HorizontalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="2" Text="{Binding PointsText}" Style="{StaticResource PriceLabel}"
+                                       FontSize="18" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Lịch thi đấu -->
+            <Label Text="Lịch thi đấu" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" IsVisible="{Binding HasMatches}" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Matches}" IsVisible="{Binding HasMatches}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:TournamentMatchItem">
+                        <Border Padding="12">
+                            <VerticalStackLayout Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                    <Border Grid.Column="1" StrokeThickness="0" Padding="8,3" StrokeShape="RoundRectangle 10"
+                                            BackgroundColor="{Binding StatusBackColor}">
+                                        <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold" TextColor="{Binding StatusColor}" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding RoundText}" Style="{StaticResource SubLabel}" />
+                                <Label Text="{Binding ScoreText}" FontSize="22" FontAttributes="Bold"
+                                       HorizontalOptions="Center" IsVisible="{Binding HasScore}" />
+                                <FlexLayout Wrap="Wrap" IsVisible="{Binding HasActions}">
+                                    <Button Text="{Binding EnterText}" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanEnter}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TournamentDetailViewModel}}, Path=EnterResultCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Xác nhận tỉ số" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanConfirm}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TournamentDetailViewModel}}, Path=ConfirmCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="Hủy giải" Style="{StaticResource DangerButton}" Margin="0,10,0,16"
+                    Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

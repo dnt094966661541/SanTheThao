@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using SanTheThao.Models;
 using SanTheThao.Services;
 using System.Collections.ObjectModel;
-using static Android.Provider.Contacts;
 
 namespace SanTheThao.ViewModels;
 
@@ -37,6 +36,19 @@ public partial class SplitViewModel : ObservableObject
 
     public string PeopleLabel => $"{(int)People} người chơi (kể cả bạn)";
 
+    // ----- Tài khoản nhận tiền (nhớ trên điện thoại này) -----
+    public List<string> BankNames { get; } = VietQr.Banks.Select(b => b.Name).ToList();
+
+    [ObservableProperty]
+    private int bankIndex = Math.Clamp(Preferences.Default.Get("split_bank", 0), 0, VietQr.Banks.Count - 1);
+
+    [ObservableProperty] private string accountNumber = Preferences.Default.Get("split_account", "");
+    [ObservableProperty] private string accountName = Preferences.Default.Get("split_name", "");
+
+    partial void OnBankIndexChanged(int value) => Preferences.Default.Set("split_bank", value);
+    partial void OnAccountNumberChanged(string value) => Preferences.Default.Set("split_account", value ?? "");
+    partial void OnAccountNameChanged(string value) => Preferences.Default.Set("split_name", value ?? "");
+
     partial void OnBookingChanged(Booking? value)
     {
         if (value != null) _ = LoadSplitAsync();
@@ -50,9 +62,9 @@ public partial class SplitViewModel : ObservableObject
         {
             Apply(await _svc.GetSplitAsync(Booking.Id));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Lỗi kết nối", "Không tải được cách chia tiền.", "OK");
+            await Shell.Current.DisplayAlertAsync("Không tải được cách chia tiền", ex.Message, "OK");
         }
     }
 
@@ -99,6 +111,30 @@ public partial class SplitViewModel : ObservableObject
             return;
         }
         Apply(split);
+    }
+
+    [RelayCommand]
+    private async Task ShowQrAsync(SplitMemberItem member)
+    {
+        if (Booking == null) return;
+
+        var digits = new string((AccountNumber ?? "").Where(char.IsDigit).ToArray());
+        if (digits.Length is < 6 or > 19)
+        {
+            await Shell.Current.DisplayAlertAsync("Thiếu số tài khoản",
+                "Bạn hãy nhập số tài khoản nhận tiền (6 đến 19 chữ số) ở mục Tài khoản nhận tiền.", "OK");
+            return;
+        }
+
+        var bank = VietQr.Banks[Math.Clamp(BankIndex, 0, VietQr.Banks.Count - 1)];
+        var memo = VietQr.Memo(Booking.Code, member.Name);
+        var payload = VietQr.BuildPayload(bank.Bin, digits, (long)member.Amount, memo);
+
+        await Shell.Current.GoToAsync("SplitQr", new Dictionary<string, object>
+        {
+            ["info"] = new SplitQrInfo(member.Name, member.Amount, bank.Name, digits,
+                                       (AccountName ?? "").Trim(), memo, VietQr.Png(payload))
+        });
     }
 
     [RelayCommand]

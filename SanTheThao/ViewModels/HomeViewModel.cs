@@ -36,6 +36,7 @@ public partial class HomeViewModel : ObservableObject
         new() { Name = "Pickleball", Icon = "🏓" },
         new() { Name = "Tennis", Icon = "🎾" },
         new() { Name = "Bóng rổ", Icon = "🏀" },
+        new() { Name = "Bóng chuyền", Icon = "🏐" },
     };
 
     public List<string> SortOptions { get; } = new()

@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             x:Class="SanTheThao.Views.GroupCreatePage"
+             x:DataType="vm:GroupCreateViewModel"
+             Title="Tạo nhóm">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="Tên nhóm" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding Name}" Placeholder="Ví dụ: Cầu lông tối thứ Ba" MaxLength="40" />
+            </Border>
+
+            <Label Text="Môn thể thao" FontAttributes="Bold" Margin="0,8,0,0" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding SportNames}" SelectedIndex="{Binding SportIndex}" />
+            </Border>
+            <Label Text="{Binding HintText}" Style="{StaticResource SubLabel}" FontSize="12" />
+            <Label Text="Mỗi nhóm chọn một môn và không đổi được sau khi tạo. Mỗi môn có thể có nhiều nhóm."
+                   Style="{StaticResource SubLabel}" FontSize="12" />
+
+            <Label Text="Giới thiệu (không bắt buộc)" FontAttributes="Bold" Margin="0,8,0,0" />
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding Description}" Placeholder="Trình độ, khu vực, giờ hay chơi..." MaxLength="200" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <VerticalStackLayout>
+                    <Label Text="Nhóm công khai" FontAttributes="Bold" />
+                    <Label Text="Mọi người tìm thấy nhóm và xin vào, bạn duyệt. Tắt thì chỉ vào được bằng mã."
+                           Style="{StaticResource SubLabel}" FontSize="12" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding IsPublic}" OnColor="{StaticResource Green}" />
+            </Grid>
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
+            <Button Text="Tạo nhóm" Command="{Binding SaveCommand}" Margin="0,8,0,16" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

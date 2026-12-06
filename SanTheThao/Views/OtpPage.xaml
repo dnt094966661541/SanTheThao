@@ -28,6 +28,7 @@
                            TextColor="#8A6100" />
 
                     <Label Text="{Binding DevMessage}"
+                           TextColor="#222222"
                            FontSize="14" />
                 </VerticalStackLayout>
             </Border>

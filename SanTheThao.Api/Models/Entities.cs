@@ -44,6 +44,10 @@ public class Booking
     public string PaymentStatus { get; set; } = "Thanh toán tại sân";
     public DateTime? HoldExpiresAt { get; set; }                          // hạn giữ chỗ khi chờ thanh toán
     public DateTime? PaidAt { get; set; }
+    public string? RescheduleReason { get; set; }
+    public int? ClosureId { get; set; }
+
+    public Guid? SessionId { get; set; }
 }
 
 // Mỗi dòng = một giờ của một sân trong một ngày. Dùng để khóa giờ, chống đặt trùng.
@@ -58,6 +62,7 @@ public class BookingSlot
 
 public class AppUser
 {
+    public string? AvatarUrl { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";

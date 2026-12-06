@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.GroupDetailPage"
+             x:DataType="vm:GroupDetailViewModel"
+             Title="Nhóm chơi">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+
+            <Border Padding="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Group.Title}" Style="{StaticResource TitleLabel}" />
+                    <Label Text="{Binding Group.Sub}" Style="{StaticResource SubLabel}" />
+                    <Label Text="{Binding Group.SessionText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                    <Label Text="{Binding Group.PublicText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                    <Label Text="{Binding Group.Description}" Margin="0,4,0,0" IsVisible="{Binding Group.HasDescription}" />
+                    <Label Text="{Binding Group.RoleText}" Style="{StaticResource PriceLabel}" FontSize="13" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="💬  Nhắn tin nhóm" Command="{Binding OpenChatCommand}" IsVisible="{Binding IsMember}" />
+
+            <!-- Lịch chơi -->
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsMember}" Margin="0,6,0,0">
+                <Label Text="Lịch chơi" Style="{StaticResource SectionLabel}" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="➕ Tạo lịch" Style="{StaticResource SmallButton}"
+                        Command="{Binding CreateSessionCommand}" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Sessions}" IsVisible="{Binding IsMember}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:SessionItem">
+                        <Border Padding="12">
+                            <VerticalStackLayout Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding VenueName}" FontAttributes="Bold" FontSize="15" />
+                                    <Border Grid.Column="1" StrokeThickness="0" Padding="8,3" StrokeShape="RoundRectangle 10"
+                                            BackgroundColor="{Binding StatusBackColor}">
+                                        <Label Text="{Binding StatusText}" FontSize="11" FontAttributes="Bold"
+                                               TextColor="{Binding StatusColor}" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding TimeText}" Style="{StaticResource SubLabel}" />
+                                <Label Text="{Binding PeopleText}" />
+                                <Label Text="{Binding PriceText}" Style="{StaticResource PriceLabel}" FontSize="13" />
+                                <Label Text="{Binding DeadlineText}" Style="{StaticResource SubLabel}" FontSize="12"
+                                       IsVisible="{Binding IsOpen}" />
+                                <Label Text="{Binding PaidNames}" Style="{StaticResource SubLabel}" FontSize="12"
+                                       IsVisible="{Binding HasPaidNames}" />
+                                <Label Text="{Binding MyText}" FontSize="13" TextColor="{StaticResource Green}"
+                                       IsVisible="{Binding HasMyText}" />
+                                <Label Text="{Binding CancelText}" Style="{StaticResource SubLabel}" FontSize="12"
+                                       IsVisible="{Binding HasCancelText}" />
+                                <FlexLayout Wrap="Wrap" Margin="0,4,0,0">
+                                    <Button Text="Tham gia và đóng tiền" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanJoin}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=JoinSessionCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Đóng tiền tiếp" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanPayAgain}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=PayAgainCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Rút lui" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanWithdraw}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=WithdrawSessionCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Hủy lịch" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanCancel}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=CancelSessionCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="Xin vào nhóm" Command="{Binding RequestCommand}" IsVisible="{Binding Group.CanRequest}" />
+            <Label Text="{Binding Group.ActionHint}" Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center"
+                   IsVisible="{Binding Group.HasActionHint}" />
+
+            <Border Padding="14" IsVisible="{Binding Group.HasCode}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding Group.CodeText}" FontAttributes="Bold" FontSize="18"
+                           TextColor="{StaticResource Green}" />
+                    <Button Text="📤 Gửi mã cho bạn bè" Style="{StaticResource OutlineButton}"
+                            Command="{Binding ShareCodeCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Yêu cầu xin vào nhóm (chỉ chủ nhóm thấy) -->
+            <Label Text="Yêu cầu xin vào nhóm" Style="{StaticResource SectionLabel}" Margin="0,6,0,0"
+                   IsVisible="{Binding HasRequests}" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Requests}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:GroupRequestItem">
+                        <Border Padding="12">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                <Label Text="{Binding Message}" Style="{StaticResource SubLabel}" IsVisible="{Binding HasMessage}" />
+                                <HorizontalStackLayout Spacing="8">
+                                    <Button Text="Nhận" Style="{StaticResource SmallButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=ApproveCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Từ chối" Style="{StaticResource SmallDangerButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=RejectCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Thành viên -->
+            <Label Text="Thành viên" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" IsVisible="{Binding IsMember}" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Members}" IsVisible="{Binding IsMember}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:GroupMemberItem">
+                        <Border Padding="12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Text}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="Xóa" Style="{StaticResource SmallDangerButton}"
+                                        IsVisible="{Binding CanRemove}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=RemoveCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="Rời nhóm" Style="{StaticResource DangerButton}" Margin="0,10,0,0"
+                    Command="{Binding LeaveCommand}" IsVisible="{Binding CanLeave}" />
+            <Button Text="Xóa nhóm" Style="{StaticResource DangerButton}" Margin="0,10,0,16"
+                    Command="{Binding DeleteCommand}" IsVisible="{Binding IsOwner}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

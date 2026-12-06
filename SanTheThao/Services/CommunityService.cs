@@ -44,8 +44,17 @@ public class CommunityService(HttpClient http) : ICommunityService
     public Task<string?> CancelRecurringAsync(Guid id) => PostAsync($"api/recurring/{id}/cancel");
 
     // ----- Chia tiền -----
-    public async Task<SplitInfo?> GetSplitAsync(Guid bookingId) =>
-        await http.GetFromJsonAsync<SplitInfo?>($"api/bookings/{bookingId}/split");
+    public async Task<SplitInfo?> GetSplitAsync(Guid bookingId)
+    {
+        var res = await http.GetAsync($"api/bookings/{bookingId}/split");
+        res.EnsureSuccessStatusCode();
+
+        var text = await res.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(text) || text.Trim() == "null") return null;   // đơn chưa chia tiền
+
+        return System.Text.Json.JsonSerializer.Deserialize<SplitInfo>(text,
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+    }
 
     public Task<(string? Error, SplitInfo? Split)> CreateSplitAsync(Guid bookingId, int people, List<string> names, string note) =>
         PostForAsync<SplitInfo>($"api/bookings/{bookingId}/split", new { people, names, note });

@@ -37,7 +37,7 @@
                 <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
                 <Button Text="Chia tiền" Command="{Binding CreateCommand}" />
 
-                <Border BackgroundColor="{StaticResource Accent}" StrokeThickness="0" Padding="12">
+                <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="12">
                     <Label Text="Mỗi bạn trả phần làm tròn xuống nghìn đồng, bạn là người đặt sân nên gánh phần lẻ."
                            Style="{StaticResource SubLabel}" FontSize="12" />
                 </Border>
@@ -46,6 +46,23 @@
             <!-- Đã chia: danh sách và theo dõi -->
             <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSplit}">
                 <Label Text="{Binding PaidText}" Style="{StaticResource SectionLabel}" Margin="0,6,0,0" />
+
+                <Border Padding="14">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Tài khoản nhận tiền (để tạo mã VietQR)" FontAttributes="Bold" />
+                        <Border Style="{StaticResource InputBox}">
+                            <Picker Title="Ngân hàng" ItemsSource="{Binding BankNames}" SelectedIndex="{Binding BankIndex}" />
+                        </Border>
+                        <Border Style="{StaticResource InputBox}">
+                            <Entry Text="{Binding AccountNumber}" Placeholder="Số tài khoản" Keyboard="Numeric" MaxLength="19" />
+                        </Border>
+                        <Border Style="{StaticResource InputBox}">
+                            <Entry Text="{Binding AccountName}" Placeholder="Tên chủ tài khoản (không bắt buộc)" MaxLength="40" />
+                        </Border>
+                        <Label Text="Thông tin này chỉ lưu trên điện thoại của bạn, không gửi lên máy chủ."
+                               Style="{StaticResource SubLabel}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
 
                 <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Members}">
                     <BindableLayout.ItemTemplate>
@@ -61,11 +78,16 @@
                                                    TextColor="{Binding StatusColor}" />
                                         </Border>
                                     </VerticalStackLayout>
-                                    <Button Grid.Column="1" Text="{Binding ToggleText}"
-                                            Style="{StaticResource SmallButton}" VerticalOptions="Center"
-                                            IsVisible="{Binding CanToggle}"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SplitViewModel}}, Path=TogglePaidCommand}"
-                                            CommandParameter="{Binding .}" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center"
+                                                         IsVisible="{Binding CanToggle}">
+                                        <Button Text="Mã QR" Style="{StaticResource SmallButton}"
+                                                IsVisible="{Binding CanShowQr}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SplitViewModel}}, Path=ShowQrCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Text="{Binding ToggleText}" Style="{StaticResource SmallButton}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SplitViewModel}}, Path=TogglePaidCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
                                 </Grid>
                             </Border>
                         </DataTemplate>

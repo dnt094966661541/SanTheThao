@@ -63,6 +63,7 @@ builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<ISmsSender, SimulatedSmsSender>();
 builder.Services.AddScoped<OtpService>();
 builder.Services.AddHostedService<PendingBookingCleaner>();
+builder.Services.AddHostedService<GroupSessionWorker>();
 
 var app = builder.Build();
 
@@ -182,8 +183,7 @@ AuthResponse MakeAuth(AppUser u)
 {
     var (token, expires) = CreateToken(u);
 
-    return new AuthResponse(
-        token, u.FullName, u.Email, u.Role, expires);
+    return new AuthResponse(token, u.FullName, u.Email, u.Role, expires, u.AvatarUrl);
 }
 
 Guid? UserIdOf(ClaimsPrincipal p) =>
@@ -291,8 +291,16 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
     if (method == "vnpay" && !VnPayOptions.From(config).IsConfigured)
         return Results.BadRequest("Thanh toán VNPay chưa được cấu hình trên máy chủ. Bạn hãy chọn thanh toán tiền mặt.");
 
-    // Server tự tính tiền, không tin số tiền từ app gửi lên
-    var subtotal = hours.Sum(h => Pricing.HourPrice(venue, req.Date, h));
+    // Sân đóng cửa (mưa, bảo trì) thì không đặt được
+    var closures = await db.VenueClosures.AsNoTracking()
+        .Where(c => c.VenueId == venue.Id && c.Date == req.Date.Date).ToListAsync();
+    var closedHour = hours.FirstOrDefault(h => closures.Any(c => h >= c.FromHour && h < c.ToHour));
+    if (closedHour != 0)
+        return Results.BadRequest($"Sân đóng cửa lúc {closedHour}h ({closures.First().Reason.ToLower()}). Bạn hãy chọn giờ khác.");
+
+    // Server tự tính tiền (đã áp quy tắc giảm/tăng giá của chủ sân), không tin số tiền từ app gửi lên
+    var rules = await db.PriceRules.AsNoTracking().Where(r => r.VenueId == venue.Id && r.IsActive).ToListAsync();
+    var subtotal = hours.Sum(h => Pricing.Adjusted(venue, req.Date, h, rules).Price);
 
     Promotion? promo = null;
     decimal discount = 0;
@@ -407,7 +415,15 @@ app.MapPost("/api/bookings/{id:guid}/cancel", async (Guid id, ClaimsPrincipal me
 
     if (b.CheckedInAt != null || BookingTime.EndOf(b) <= DateTime.Now)
         return Results.BadRequest("Đơn đã qua giờ chơi hoặc đã check-in nên không hủy được.");
-
+    if (b.SessionId != null)
+    {
+        var session = await db.GroupSessions.FirstOrDefaultAsync(x => x.Id == b.SessionId);
+        if (session != null)
+        {
+            await SessionService.CancelAsync(db, session, "Đơn đặt sân của lịch chơi đã bị hủy");
+            return Results.Ok();
+        }
+    }
     b.Status = "Đã hủy";
     db.BookingSlots.RemoveRange(b.Slots);   // trả giờ lại cho người khác đặt
 
@@ -502,6 +518,12 @@ app.MapLoyaltyEndpoints();
 app.MapRecurringEndpoints();
 app.MapSplitEndpoints();
 app.MapMatchEndpoints();
+app.MapScheduleEndpoints();
 app.MapPaymentEndpoints();
-
+app.MapAvatarEndpoints();
+app.MapTeamEndpoints();
+app.MapInsightEndpoints();
+app.MapSessionEndpoints();
+app.MapGroupEndpoints();
+app.MapTournamentEndpoints();
 app.Run();

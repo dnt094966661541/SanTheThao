@@ -1,126 +1,175 @@
 ﻿using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SanTheThao.Api.Data;
+using SanTheThao.Api.Hubs;
 using SanTheThao.Api.Models;
 
 namespace SanTheThao.Api.Endpoints;
 
 public static class ChatEndpoints
 {
-    private const string Forbidden = "Chỉ chủ kèo và người đã được nhận mới vào được phòng trò chuyện.";
+    private const string Forbidden = "Chỉ thành viên nhóm mới vào được phòng trò chuyện.";
+    private const int MaxImageBytes = 8 * 1024 * 1024;
 
+    // Đường dẫn giữ tên cũ để app không phải đổi. Bây giờ {id} là mã của nhóm.
     public static void MapChatEndpoints(this WebApplication app)
     {
         var g = app.MapGroup("/api/matches").RequireAuthorization();
 
-        // Lấy tin nhắn. after = 0 thì lấy 100 tin mới nhất, after > 0 thì chỉ lấy các tin có mã lớn hơn.
         g.MapGet("/{id:guid}/chat", async (Guid id, int? after, ClaimsPrincipal me, AppDbContext db) =>
         {
             var uid = UserIdOf(me)!.Value;
-            var (m, allowed) = await AccessAsync(db, id, uid);
-            if (m is null) return Results.NotFound();
+            var (grp, allowed) = await AccessAsync(db, id, uid);
+            if (grp is null) return Results.NotFound();
             if (!allowed) return Results.Json(Forbidden, statusCode: 403);
+
+            var blocked = await db.ChatBlocks.AsNoTracking()
+                .Where(b => b.UserId == uid).Select(b => b.BlockedUserId).ToListAsync();
 
             var afterId = after ?? 0;
             List<MatchMessage> list;
             if (afterId <= 0)
             {
                 list = await db.MatchMessages.AsNoTracking()
-                    .Where(x => x.MatchId == id)
+                    .Where(x => x.MatchId == id && !blocked.Contains(x.UserId))
                     .OrderByDescending(x => x.Id).Take(100).ToListAsync();
                 list.Reverse();
             }
             else
             {
                 list = await db.MatchMessages.AsNoTracking()
-                    .Where(x => x.MatchId == id && x.Id > afterId)
+                    .Where(x => x.MatchId == id && x.Id > afterId && !blocked.Contains(x.UserId))
                     .OrderBy(x => x.Id).Take(100).ToListAsync();
             }
 
             var userIds = list.Select(x => x.UserId).Distinct().ToList();
             var names = await db.Users.AsNoTracking()
-                .Where(u => userIds.Contains(u.Id))
-                .ToDictionaryAsync(u => u.Id, u => u.FullName);
+                .Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName);
 
-            // Đang xem phòng chat thì coi như đã đọc thông báo tin nhắn của kèo này
+            // Đang xem phòng chat thì coi như đã đọc thông báo tin nhắn của nhóm này
             var route = $"MatchChat?id={id}";
             await db.Notifications
                 .Where(n => n.UserId == uid && n.Type == "chat" && n.Route == route && n.ReadAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, DateTime.Now));
 
-            var count = 1 + await db.MatchJoins.CountAsync(j => j.MatchId == id && j.Status == "Được nhận");
+            var count = await db.GroupMembers.CountAsync(m => m.GroupId == id);
 
-            return Results.Ok(new ChatResponse(
-                list.Select(x => ToDto(x, names, uid)).ToList(),
-                CanSend(m),
-                count,
-                $"{m.Sport} · {m.Date:dd/MM} · {m.StartHour:00}h-{m.EndHour:00}h"));
+            return Results.Ok(new ChatResponse(list.Select(x => ToDto(x, names, uid)).ToList(), true, count, grp.Name));
         });
 
-        // Gửi một tin nhắn
-        g.MapPost("/{id:guid}/chat", async (Guid id, SendChatRequest req, ClaimsPrincipal me, AppDbContext db) =>
+        g.MapPost("/{id:guid}/chat", async (Guid id, SendChatRequest req, ClaimsPrincipal me,
+                                            AppDbContext db, IHubContext<ChatHub> hub) =>
         {
             var uid = UserIdOf(me)!.Value;
-            var (m, allowed) = await AccessAsync(db, id, uid);
-            if (m is null) return Results.NotFound();
+            var (grp, allowed) = await AccessAsync(db, id, uid);
+            if (grp is null) return Results.NotFound();
             if (!allowed) return Results.Json(Forbidden, statusCode: 403);
-            if (!CanSend(m)) return Results.BadRequest("Kèo đã đóng hoặc đã kết thúc nên không nhắn thêm được.");
 
             var text = (req.Text ?? "").Trim();
             if (text == "") return Results.BadRequest("Bạn chưa nhập nội dung.");
             if (text.Length > 1000) return Results.BadRequest("Tin nhắn tối đa 1000 ký tự.");
+            if (await TooFastAsync(db, uid)) return Results.BadRequest("Bạn gửi quá nhanh, hãy chờ một chút.");
 
-            var since = DateTime.Now.AddMinutes(-1);
-            if (await db.MatchMessages.CountAsync(x => x.UserId == uid && x.CreatedAt > since) >= 20)
-                return Results.BadRequest("Bạn gửi quá nhanh, hãy chờ một chút.");
+            return await PostAsync(db, hub, grp, uid, text, null);
+        });
 
-            var msg = new MatchMessage { MatchId = id, UserId = uid, Text = text };
-            db.MatchMessages.Add(msg);
+        g.MapPost("/{id:guid}/chat/image", async (Guid id, HttpRequest request, ClaimsPrincipal me,
+                                                  AppDbContext db, IHubContext<ChatHub> hub, IWebHostEnvironment env) =>
+        {
+            var uid = UserIdOf(me)!.Value;
+            var (grp, allowed) = await AccessAsync(db, id, uid);
+            if (grp is null) return Results.NotFound();
+            if (!allowed) return Results.Json(Forbidden, statusCode: 403);
+            if (await TooFastAsync(db, uid)) return Results.BadRequest("Bạn gửi quá nhanh, hãy chờ một chút.");
 
-            var senderName = await db.Users.AsNoTracking()
-                .Where(u => u.Id == uid).Select(u => u.FullName).FirstOrDefaultAsync() ?? "Người dùng";
+            if (request.ContentLength > MaxImageBytes) return Results.BadRequest("Ảnh quá lớn, tối đa 8 MB.");
 
-            // Báo cho những người còn lại trong nhóm. Mỗi người chỉ giữ một thông báo chưa đọc cho mỗi kèo.
-            var recipients = await db.MatchJoins
-                .Where(j => j.MatchId == id && j.Status == "Được nhận")
-                .Select(j => j.UserId).ToListAsync();
-            recipients.Add(m.HostId);
-            recipients = recipients.Where(r => r != uid).Distinct().ToList();
+            using var ms = new MemoryStream();
+            var buffer = new byte[81920];
+            int read;
+            while ((read = await request.Body.ReadAsync(buffer)) > 0)
+            {
+                ms.Write(buffer, 0, read);
+                if (ms.Length > MaxImageBytes) return Results.BadRequest("Ảnh quá lớn, tối đa 8 MB.");
+            }
+            var data = ms.ToArray();
 
-            var route = $"MatchChat?id={id}";
-            var olds = await db.Notifications
-                .Where(n => recipients.Contains(n.UserId) && n.Type == "chat" && n.Route == route && n.ReadAt == null)
-                .ToListAsync();
-            db.Notifications.RemoveRange(olds);
+            var ext = ImageExtension(data);
+            if (ext is null) return Results.BadRequest("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
 
-            var preview = text.Length > 60 ? text[..60] + "…" : text;
-            foreach (var r in recipients)
-                Notify.Add(db, r, "chat", $"Tin nhắn mới - kèo {m.Sport} {m.Date:dd/MM}",
-                    $"{senderName}: {preview}", route);
+            var dir = Path.Combine(env.ContentRootPath, "uploads", "chat");
+            Directory.CreateDirectory(dir);
+            var fileName = $"chat-{Guid.NewGuid():N}{ext}";
+            await File.WriteAllBytesAsync(Path.Combine(dir, fileName), data);
 
-            await db.SaveChangesAsync();
-
-            return Results.Ok(ToDto(msg, new Dictionary<Guid, string> { [uid] = senderName }, uid));
+            return await PostAsync(db, hub, grp, uid, "", "/uploads/chat/" + fileName);
         });
     }
 
-    // Chủ kèo và người đã được nhận mới vào được phòng chat
-    private static async Task<(MatchPost? Match, bool Allowed)> AccessAsync(AppDbContext db, Guid matchId, Guid uid)
+    private static async Task<IResult> PostAsync(AppDbContext db, IHubContext<ChatHub> hub,
+                                                 PlayGroup grp, Guid uid, string text, string? imageUrl)
     {
-        var m = await db.MatchPosts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == matchId);
-        if (m is null) return (null, false);
-        if (m.HostId == uid) return (m, true);
+        var msg = new MatchMessage { MatchId = grp.Id, UserId = uid, Text = text, ImageUrl = imageUrl };
+        db.MatchMessages.Add(msg);
 
-        var ok = await db.MatchJoins.AnyAsync(j => j.MatchId == matchId && j.UserId == uid && j.Status == "Được nhận");
-        return (m, ok);
+        var senderName = await db.Users.AsNoTracking()
+            .Where(u => u.Id == uid).Select(u => u.FullName).FirstOrDefaultAsync() ?? "Người dùng";
+
+        // Báo cho các thành viên còn lại, trừ người đã chặn người gửi
+        var recipients = await db.GroupMembers.Where(m => m.GroupId == grp.Id && m.UserId != uid)
+            .Select(m => m.UserId).ToListAsync();
+
+        var blockers = await db.ChatBlocks
+            .Where(b => b.BlockedUserId == uid && recipients.Contains(b.UserId))
+            .Select(b => b.UserId).ToListAsync();
+        recipients = recipients.Where(r => !blockers.Contains(r)).ToList();
+
+        // Mỗi người chỉ giữ một thông báo chưa đọc cho mỗi nhóm
+        var route = $"MatchChat?id={grp.Id}";
+        var olds = await db.Notifications
+            .Where(n => recipients.Contains(n.UserId) && n.Type == "chat" && n.Route == route && n.ReadAt == null)
+            .ToListAsync();
+        db.Notifications.RemoveRange(olds);
+
+        var preview = text == "" ? "📷 Đã gửi một ảnh" : (text.Length > 60 ? text[..60] + "…" : text);
+        foreach (var r in recipients)
+            Notify.Add(db, r, "chat", $"Tin nhắn mới - nhóm {grp.Name}", $"{senderName}: {preview}", route);
+
+        await db.SaveChangesAsync();
+
+        // Báo cho những người đang mở phòng chat (chỉ tín hiệu, nội dung họ tự lấy lại)
+        await hub.Clients.Group(ChatHub.Group(grp.Id)).SendAsync("NewMessage", grp.Id);
+
+        return Results.Ok(ToDto(msg, new Dictionary<Guid, string> { [uid] = senderName }, uid));
     }
 
-    // Kèo chưa đóng và chưa quá 24 giờ sau khi kết thúc thì còn nhắn được
-    private static bool CanSend(MatchPost m) =>
-        m.Status != "Đã đóng" && DateTime.Now < m.Date.AddHours(m.EndHour + 24);
+    private static async Task<bool> TooFastAsync(AppDbContext db, Guid uid)
+    {
+        var since = DateTime.Now.AddMinutes(-1);
+        return await db.MatchMessages.CountAsync(x => x.UserId == uid && x.CreatedAt > since) >= 20;
+    }
+
+    private static async Task<(PlayGroup? Group, bool Allowed)> AccessAsync(AppDbContext db, Guid groupId, Guid uid)
+    {
+        var grp = await db.PlayGroups.AsNoTracking().FirstOrDefaultAsync(x => x.Id == groupId);
+        if (grp is null) return (null, false);
+
+        var ok = await db.GroupMembers.AnyAsync(m => m.GroupId == groupId && m.UserId == uid);
+        return (grp, ok);
+    }
 
     private static ChatMessageDto ToDto(MatchMessage x, Dictionary<Guid, string> names, Guid uid) =>
-        new(x.Id, names.GetValueOrDefault(x.UserId, "Người dùng"), x.Text, x.CreatedAt, x.UserId == uid);
+        new(x.Id, x.UserId, names.GetValueOrDefault(x.UserId, "Người dùng"), x.Text, x.ImageUrl, x.CreatedAt, x.UserId == uid);
+
+    private static string? ImageExtension(byte[] d)
+    {
+        if (d.Length > 3 && d[0] == 0xFF && d[1] == 0xD8 && d[2] == 0xFF) return ".jpg";
+        if (d.Length > 8 && d[0] == 0x89 && d[1] == 0x50 && d[2] == 0x4E && d[3] == 0x47) return ".png";
+        if (d.Length > 12 && d[0] == 'R' && d[1] == 'I' && d[2] == 'F' && d[3] == 'F'
+                          && d[8] == 'W' && d[9] == 'E' && d[10] == 'B' && d[11] == 'P') return ".webp";
+        return null;
+    }
 
     private static Guid? UserIdOf(ClaimsPrincipal p) =>
         Guid.TryParse(p.FindFirst("sub")?.Value, out var id) ? id : null;

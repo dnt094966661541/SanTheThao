@@ -99,11 +99,13 @@
 
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowPaymentChoice}">
 
-                    <Border Padding="14" StrokeShape="RoundRectangle 12" Stroke="#E5E7EB" BackgroundColor="White">
+                    <Border Padding="14" StrokeShape="RoundRectangle 12"
+                            Stroke="{AppThemeBinding Light=#E5E7EB, Dark=#2F352F}"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E221E}">
                         <Border.Triggers>
                             <DataTrigger TargetType="Border" Binding="{Binding IsCash}" Value="True">
                                 <Setter Property="Stroke" Value="#1B8A3A" />
-                                <Setter Property="BackgroundColor" Value="#E8F5EC" />
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" />
                             </DataTrigger>
                         </Border.Triggers>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
@@ -118,11 +120,13 @@
                         </Border.GestureRecognizers>
                     </Border>
 
-                    <Border Padding="14" StrokeShape="RoundRectangle 12" Stroke="#E5E7EB" BackgroundColor="White">
+                    <Border Padding="14" StrokeShape="RoundRectangle 12"
+                            Stroke="{AppThemeBinding Light=#E5E7EB, Dark=#2F352F}"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E221E}">
                         <Border.Triggers>
                             <DataTrigger TargetType="Border" Binding="{Binding IsVnPay}" Value="True">
                                 <Setter Property="Stroke" Value="#1B8A3A" />
-                                <Setter Property="BackgroundColor" Value="#E8F5EC" />
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" />
                             </DataTrigger>
                         </Border.Triggers>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

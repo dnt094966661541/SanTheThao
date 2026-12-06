@@ -4,7 +4,6 @@
              xmlns:vm="clr-namespace:SanTheThao.ViewModels"
              x:Class="SanTheThao.Views.LoginPage"
              x:DataType="vm:LoginViewModel"
-             BackgroundColor="White"
              Shell.NavBarIsVisible="False">
 
     <ScrollView>

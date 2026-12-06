@@ -19,11 +19,14 @@ public class NotificationItem
     public string Icon => Type switch
     {
         "booking" => "📅",
+        "team" => "🏆",
         "match" => "🤝",
         "owner" => "🏟️",
         "review" => "⭐",
         "admin" => "🛡️",
         "chat" => "💬",
+        "group" => "👥",
+        "tournament" => "🏆",
         _ => "🔔"
     };
 

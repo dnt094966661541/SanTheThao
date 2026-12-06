@@ -4,7 +4,7 @@
              x:Class="SanTheThao.Controls.VenuePhoto">
 
     <Border Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 12"
-            BackgroundColor="{StaticResource Accent}">
+            BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}">
         <Grid>
             <Label x:Name="IconLabel" HorizontalOptions="Center" VerticalOptions="Center" />
             <Image x:Name="Photo" Aspect="AspectFill" IsVisible="False" />

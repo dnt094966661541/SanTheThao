@@ -1,7 +1,5 @@
-﻿using Android.Graphics;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using IntelliJ.Lang.Annotations;
 using SanTheThao.Models;
 using SanTheThao.Services;
 
@@ -14,6 +12,7 @@ public partial class PaymentViewModel : ObservableObject
     private readonly IBookingService _bookings;
     private IDispatcherTimer? _timer;
     private DateTime _expires = DateTime.MaxValue;   // tính theo đồng hồ của máy, không phụ thuộc đồng hồ máy chủ
+    private int _session = Session.Version;
     private bool _opened;
     private bool _finished;
     private bool _checking;
@@ -60,6 +59,7 @@ public partial class PaymentViewModel : ObservableObject
         timer.Interval = TimeSpan.FromSeconds(1);
         timer.Tick += async (_, _) =>
         {
+            if (_session != Session.Version) { Stop(); return; }
             UpdateCountdown();
             _tick++;
             if ((_opened || !CanPay) && _tick % 3 == 0)
@@ -116,6 +116,7 @@ public partial class PaymentViewModel : ObservableObject
 
     private async Task<bool> CheckAsync()
     {
+        if (_session != Session.Version) { Stop(); return false; }
         if (_checking || Booking == null) return false;
         _checking = true;
         try

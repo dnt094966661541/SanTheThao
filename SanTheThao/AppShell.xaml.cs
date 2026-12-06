@@ -9,6 +9,10 @@ namespace SanTheThao
         public AppShell()
         {
             InitializeComponent();
+        }
+
+        static AppShell()
+        {
             Routing.RegisterRoute("VenueDetail", typeof(VenueDetailPage));
             Routing.RegisterRoute("BookSlot", typeof(BookingPage));
             Routing.RegisterRoute("VenueEdit", typeof(VenueEditPage));
@@ -32,6 +36,22 @@ namespace SanTheThao
             Routing.RegisterRoute("MatchChat", typeof(ChatPage));
             Routing.RegisterRoute("Payment", typeof(PaymentPage));
             Routing.RegisterRoute("ForgotPassword", typeof(ForgotPasswordPage));
+            Routing.RegisterRoute("PriceRules", typeof(PriceRulesPage));
+            Routing.RegisterRoute("Closures", typeof(ClosuresPage));
+            Routing.RegisterRoute("Reschedule", typeof(ReschedulePage));
+            Routing.RegisterRoute("Teams", typeof(TeamsPage));
+            Routing.RegisterRoute("TeamDetail", typeof(TeamDetailPage));
+            Routing.RegisterRoute("Challenge", typeof(ChallengePage));
+            Routing.RegisterRoute("OwnerInsights", typeof(OwnerInsightsPage));
+            Routing.RegisterRoute("SplitQr", typeof(SplitQrPage));
+            Routing.RegisterRoute("GroupDetail", typeof(GroupDetailPage));
+            Routing.RegisterRoute("GroupCreate", typeof(GroupCreatePage));
+            Routing.RegisterRoute("SessionCreate", typeof(SessionCreatePage));
+            Routing.RegisterRoute("SessionPay", typeof(SessionPayPage));
+            Routing.RegisterRoute("AdminRefunds", typeof(AdminRefundsPage));
+            Routing.RegisterRoute("Tournaments", typeof(TournamentsPage));
+            Routing.RegisterRoute("TournamentCreate", typeof(TournamentCreatePage));
+            Routing.RegisterRoute("TournamentDetail", typeof(TournamentDetailPage));
         }
 
         // Chủ sân thấy tab Quản lý, quản trị viên thấy tab Quản trị
@@ -45,6 +65,7 @@ namespace SanTheThao
             if (role == null) notifications?.StopPolling();
             else notifications?.StartPolling();
         }
+
         // Chuyển sang một tab khác và đưa tab đang đứng về trang gốc,
         // để lần sau bấm vào tab đó thấy trang đầu chứ không phải trang đang dở
         public static async Task GoToTabAsync(string tabRoute)
@@ -61,6 +82,16 @@ namespace SanTheThao
             }
 
             await Shell.Current.GoToAsync($"//{tabRoute}");
+        }
+
+        // Đóng toàn bộ trang đã mở và dựng lại app từ màn đăng nhập
+        public static void ResetToLogin()
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                var window = Application.Current?.Windows.FirstOrDefault();
+                if (window != null) window.Page = new AppShell();
+            });
         }
     }
 }

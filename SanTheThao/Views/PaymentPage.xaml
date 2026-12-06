@@ -43,7 +43,7 @@
                     Command="{Binding LaterCommand}" />
             <Button Text="Hủy đơn" Style="{StaticResource DangerButton}" Command="{Binding CancelCommand}" />
 
-            <Border BackgroundColor="{StaticResource Accent}" StrokeThickness="0" Padding="12">
+            <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="12">
                 <Label Text="Bạn sẽ được chuyển sang trang của VNPay để chọn ngân hàng và thanh toán. Xong, bạn quay lại ứng dụng này, đơn sẽ tự được xác nhận."
                        Style="{StaticResource SubLabel}" FontSize="12" />
             </Border>

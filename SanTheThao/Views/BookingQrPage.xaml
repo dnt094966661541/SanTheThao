@@ -33,7 +33,7 @@
                        HorizontalOptions="Center" />
             </VerticalStackLayout>
 
-            <Border BackgroundColor="{StaticResource Accent}" StrokeThickness="0" Padding="14">
+            <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="14">
                 <Label Text="Khi đến sân, bạn đưa mã này cho nhân viên để check-in. Bạn có thể check-in sớm nhất 30 phút trước giờ chơi."
                        Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" />
             </Border>

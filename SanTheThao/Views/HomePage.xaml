@@ -71,7 +71,7 @@
                                         <VerticalStackLayout Spacing="4" WidthRequest="72">
                                             <Border WidthRequest="58" HeightRequest="58" Padding="0"
                                                     StrokeThickness="0" StrokeShape="Ellipse"
-                                                    BackgroundColor="{StaticResource Accent}"
+                                                    BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}"
                                                     HorizontalOptions="Center">
                                                 <Label Text="{Binding Icon}" FontSize="26"
                                                        HorizontalOptions="Center" VerticalOptions="Center" />

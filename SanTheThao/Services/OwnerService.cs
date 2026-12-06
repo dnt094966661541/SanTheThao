@@ -178,4 +178,6 @@ public class OwnerService(HttpClient http) : IOwnerService
             return "Không kết nối được máy chủ.";
         }
     }
+    public async Task<List<InsightItem>> GetInsightsAsync() =>
+    await http.GetFromJsonAsync<List<InsightItem>>("api/owner/insights") ?? new();
 }

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.TeamsPage"
+             x:DataType="vm:TeamsViewModel"
+             Title="Đội và giải đấu">
+
+    <Grid RowDefinitions="Auto,*" Padding="16,12,16,0" RowSpacing="10">
+
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Grid.Column="0" Text="Đội của tôi" Style="{StaticResource OutlineButton}" HeightRequest="40" FontSize="13"
+                    Command="{Binding SelectSegmentCommand}" CommandParameter="0">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsTeams}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Green}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="Trận đấu" Style="{StaticResource OutlineButton}" HeightRequest="40" FontSize="13"
+                    Command="{Binding SelectSegmentCommand}" CommandParameter="1">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsMatches}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Green}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="2" Text="Xếp hạng" Style="{StaticResource OutlineButton}" HeightRequest="40" FontSize="13"
+                    Command="{Binding SelectSegmentCommand}" CommandParameter="2">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsBoard}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Green}" />
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1">
+
+            <!-- Đội của tôi -->
+            <CollectionView IsVisible="{Binding IsTeams}" ItemsSource="{Binding Teams}">
+                <CollectionView.Header>
+                    <VerticalStackLayout Spacing="8" Padding="0,0,0,10">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="➕ Tạo đội" Command="{Binding CreateTeamCommand}" />
+                            <Button Grid.Column="1" Text="🔑 Vào đội bằng mã" Style="{StaticResource OutlineButton}"
+                                    Command="{Binding JoinTeamCommand}" />
+                        </Grid>
+                        <Button Text="⚔️ Thách đấu đội khác" Style="{StaticResource OutlineButton}"
+                                Command="{Binding ChallengeCommand}" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+                <CollectionView.EmptyView>
+                    <Label Text="Bạn chưa ở đội nào. Hãy tạo đội hoặc nhập mã bạn bè gửi."
+                           Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" Margin="0,30" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:TeamItem">
+                        <Border Margin="0,0,0,10" Padding="14">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16" />
+                                <Label Text="{Binding Sub}" Style="{StaticResource SubLabel}" />
+                                <Label Text="{Binding Record}" Style="{StaticResource PriceLabel}" FontSize="13" />
+                                <Label Text="{Binding RoleText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=OpenTeamCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Trận đấu -->
+            <CollectionView IsVisible="{Binding IsMatches}" ItemsSource="{Binding Matches}">
+                <CollectionView.EmptyView>
+                    <Label Text="Chưa có trận đấu nào. Đội trưởng có thể thách đấu ở mục Đội của tôi."
+                           Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" Margin="0,30" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:TeamMatchItem">
+                        <Border Margin="0,0,0,10" Padding="14">
+                            <VerticalStackLayout Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15" />
+                                    <Border Grid.Column="1" StrokeThickness="0" Padding="8,3" StrokeShape="RoundRectangle 10"
+                                            BackgroundColor="{Binding StatusBackColor}">
+                                        <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold"
+                                               TextColor="{Binding StatusColor}" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding TimeText}" Style="{StaticResource SubLabel}" />
+                                <Label Text="{Binding Note}" Style="{StaticResource SubLabel}" IsVisible="{Binding HasNote}" />
+                                <Label Text="{Binding ScoreText}" FontSize="24" FontAttributes="Bold"
+                                       HorizontalOptions="Center" IsVisible="{Binding HasScore}" />
+                                <FlexLayout Wrap="Wrap" IsVisible="{Binding HasActions}" Margin="0,4,0,0">
+                                    <Button Text="Nhận lời" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanRespond}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=AcceptCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Từ chối" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanRespond}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=DeclineCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Nhập tỉ số" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanSubmit}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=SubmitResultCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Xác nhận tỉ số" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanConfirm}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=ConfirmCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Hủy trận" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,6"
+                                            IsVisible="{Binding CanCancel}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:TeamsViewModel}}, Path=CancelMatchCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Bảng xếp hạng -->
+            <CollectionView IsVisible="{Binding IsBoard}" ItemsSource="{Binding Board}">
+                <CollectionView.Header>
+                    <Border Style="{StaticResource InputBox}" Margin="0,0,0,10">
+                        <Picker Title="Môn thể thao" ItemsSource="{Binding Sports}" SelectedItem="{Binding BoardSport}" />
+                    </Border>
+                </CollectionView.Header>
+                <CollectionView.EmptyView>
+                    <Label Text="Chưa có trận nào được xác nhận ở môn này."
+                           Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" Margin="0,30" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:LeaderRow">
+                        <Border Margin="0,0,0,8" Padding="12">
+                            <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding RankText}" FontSize="22" FontAttributes="Bold" VerticalOptions="Center"
+                                       HorizontalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="2" Text="{Binding PointsText}" Style="{StaticResource PriceLabel}"
+                                       FontSize="18" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </Grid>
+</ContentPage>

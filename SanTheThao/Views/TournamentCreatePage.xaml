@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             x:Class="SanTheThao.Views.TournamentCreatePage"
+             x:DataType="vm:TournamentCreateViewModel"
+             Title="Tạo giải đấu">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="Nhóm tổ chức" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding GroupNames}" SelectedIndex="{Binding GroupIndex}" />
+            </Border>
+            <Label Text="{Binding HintText}" Style="{StaticResource SubLabel}" FontSize="12" />
+
+            <Label Text="Tên giải" FontAttributes="Bold" Margin="0,8,0,0" />
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding Name}" Placeholder="Ví dụ: Giải cầu lông mùa xuân" MaxLength="40" />
+            </Border>
+
+            <Label Text="Giới thiệu (không bắt buộc)" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Entry Text="{Binding Description}" Placeholder="Luật chơi, giải thưởng..." MaxLength="200" />
+            </Border>
+
+            <Label Text="Số nhóm tối đa" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <Picker ItemsSource="{Binding MaxOptions}" SelectedIndex="{Binding MaxIndex}" />
+            </Border>
+
+            <Label Text="Ngày bắt đầu (vòng 1)" FontAttributes="Bold" />
+            <Border Style="{StaticResource InputBox}">
+                <DatePicker Date="{Binding StartDate}" MinimumDate="{Binding MinDate}"
+                            MaximumDate="{Binding MaxDate}" Format="dd/MM/yyyy" />
+            </Border>
+
+            <Label Text="Thi đấu vòng tròn, mỗi vòng cách nhau 7 ngày. Cần ít nhất 3 nhóm để bắt đầu."
+                   Style="{StaticResource SubLabel}" FontSize="12" />
+
+            <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="13" />
+            <Button Text="Tạo giải" Command="{Binding SaveCommand}" Margin="0,4,0,16" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

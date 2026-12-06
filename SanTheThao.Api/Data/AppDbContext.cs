@@ -27,6 +27,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<MatchMessage> MatchMessages => Set<MatchMessage>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<PriceRule> PriceRules => Set<PriceRule>();
+    public DbSet<VenueClosure> VenueClosures => Set<VenueClosure>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<TeamMatch> TeamMatches => Set<TeamMatch>();
+    public DbSet<PlayGroup> PlayGroups => Set<PlayGroup>();
+    public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
+    public DbSet<GroupJoinRequest> GroupJoinRequests => Set<GroupJoinRequest>();
+    public DbSet<GroupSession> GroupSessions => Set<GroupSession>();
+    public DbSet<SessionMember> SessionMembers => Set<SessionMember>();
+    public DbSet<Tournament> Tournaments => Set<Tournament>();
+    public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
+    public DbSet<TournamentMatch> TournamentMatches => Set<TournamentMatch>();
+    public DbSet<ChatBlock> ChatBlocks => Set<ChatBlock>();
+    public DbSet<ChatReport> ChatReports => Set<ChatReport>();
+    public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
@@ -210,6 +226,62 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         mb.Entity<PaymentTransaction>().Property(t => t.TxnRef).HasMaxLength(64);
         mb.Entity<PaymentTransaction>().HasIndex(t => t.TxnRef).IsUnique();
         mb.Entity<PaymentTransaction>().HasIndex(t => t.BookingId);
+        mb.Entity<PriceRule>().Property(r => r.Name).HasMaxLength(40);
+        mb.Entity<PriceRule>().Property(r => r.Days).HasMaxLength(10);
+        mb.Entity<PriceRule>().HasIndex(r => r.VenueId);
+        mb.Entity<VenueClosure>().Property(c => c.Reason).HasMaxLength(20);
+        mb.Entity<VenueClosure>().Property(c => c.Note).HasMaxLength(200);
+        mb.Entity<VenueClosure>().HasIndex(c => new { c.VenueId, c.Date });
+        mb.Entity<Booking>().Property(b => b.RescheduleReason).HasMaxLength(200);
+        mb.Entity<AppUser>().Property(u => u.AvatarUrl).HasMaxLength(300);
+        mb.Entity<Team>().Property(t => t.Name).HasMaxLength(40);
+        mb.Entity<Team>().Property(t => t.Sport).HasMaxLength(20);
+        mb.Entity<Team>().Property(t => t.Code).HasMaxLength(8);
+        mb.Entity<Team>().HasIndex(t => t.Name).IsUnique();
+        mb.Entity<Team>().HasIndex(t => t.Code).IsUnique();
+        mb.Entity<TeamMember>().HasIndex(m => new { m.TeamId, m.UserId }).IsUnique();
+        mb.Entity<TeamMember>().HasIndex(m => m.UserId);
+        mb.Entity<TeamMatch>().Property(m => m.Sport).HasMaxLength(20);
+        mb.Entity<TeamMatch>().Property(m => m.Note).HasMaxLength(200);
+        mb.Entity<TeamMatch>().Property(m => m.Status).HasMaxLength(20);
+        mb.Entity<TeamMatch>().HasIndex(m => m.ChallengerId);
+        mb.Entity<TeamMatch>().HasIndex(m => m.OpponentId);
+        mb.Entity<PlayGroup>().Property(g => g.Name).HasMaxLength(40);
+        mb.Entity<PlayGroup>().Property(g => g.Sport).HasMaxLength(20);
+        mb.Entity<PlayGroup>().Property(g => g.Description).HasMaxLength(200);
+        mb.Entity<PlayGroup>().Property(g => g.Code).HasMaxLength(8);
+        mb.Entity<PlayGroup>().HasIndex(g => g.Code).IsUnique();
+        mb.Entity<GroupMember>().HasIndex(m => new { m.GroupId, m.UserId }).IsUnique();
+        mb.Entity<GroupMember>().HasIndex(m => m.UserId);
+        mb.Entity<GroupJoinRequest>().Property(r => r.Message).HasMaxLength(200);
+        mb.Entity<GroupJoinRequest>().HasIndex(r => new { r.GroupId, r.UserId });
+        mb.Entity<GroupSession>().Property(s => s.Status).HasMaxLength(10);
+        mb.Entity<GroupSession>().Property(s => s.CancelReason).HasMaxLength(200);
+        mb.Entity<GroupSession>().Property(s => s.TotalPrice).HasPrecision(18, 0);
+        mb.Entity<GroupSession>().Property(s => s.PricePerPerson).HasPrecision(18, 0);
+        mb.Entity<GroupSession>().HasIndex(s => new { s.GroupId, s.Status });
+        mb.Entity<SessionMember>().Property(m => m.Status).HasMaxLength(20);
+        mb.Entity<SessionMember>().Property(m => m.Amount).HasPrecision(18, 0);
+        mb.Entity<SessionMember>().HasIndex(m => new { m.SessionId, m.UserId });
+        mb.Entity<PaymentTransaction>().Property(t => t.Kind).HasMaxLength(10).HasDefaultValue("booking");
+        mb.Entity<Tournament>().Property(t => t.Name).HasMaxLength(40);
+        mb.Entity<Tournament>().Property(t => t.Sport).HasMaxLength(20);
+        mb.Entity<Tournament>().Property(t => t.Description).HasMaxLength(200);
+        mb.Entity<Tournament>().Property(t => t.Status).HasMaxLength(12);
+        mb.Entity<Tournament>().HasIndex(t => t.Status);
+        mb.Entity<TournamentEntry>().HasIndex(e => new { e.TournamentId, e.GroupId }).IsUnique();
+        mb.Entity<TournamentMatch>().Property(m => m.Status).HasMaxLength(14);
+        mb.Entity<TournamentMatch>().HasIndex(m => m.TournamentId);
+        mb.Entity<MatchMessage>().Property(m => m.ImageUrl).HasMaxLength(300);
 
+        mb.Entity<ChatBlock>().HasIndex(b => new { b.UserId, b.BlockedUserId }).IsUnique();
+
+        mb.Entity<ChatReport>().Property(r => r.Reason).HasMaxLength(300);
+        mb.Entity<ChatReport>().Property(r => r.MessageText).HasMaxLength(1000);
+        mb.Entity<ChatReport>().HasIndex(r => new { r.ReporterId, r.MessageId });
+
+        mb.Entity<DeviceToken>().Property(d => d.Token).HasMaxLength(400);
+        mb.Entity<DeviceToken>().HasIndex(d => d.Token).IsUnique();
+        mb.Entity<DeviceToken>().HasIndex(d => d.UserId);
     }
 }

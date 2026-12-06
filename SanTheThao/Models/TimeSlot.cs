@@ -10,6 +10,8 @@ public partial class TimeSlot : ObservableObject
 
     public string Text => $"{Hour:00}:00 - {Hour + 1:00}:00";
     public string PriceText => $"{Price:N0} đ";
+    public string Note { get; init; } = "";
+    public bool HasNote => Note != "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BackColor))]

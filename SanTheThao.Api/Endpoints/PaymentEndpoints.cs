@@ -69,7 +69,9 @@ public static class PaymentEndpoints
             if (rspCode == "97")
                 html = Page(false, "Dữ liệu không hợp lệ", "Không xác thực được kết quả thanh toán.");
             else if (tx?.Status == "Thành công")
-                html = Page(true, "Thanh toán thành công", $"Đã nhận {tx.Amount:N0} đ. Đơn đặt sân của bạn đã được xác nhận.");
+                html = Page(true, "Thanh toán thành công", tx.Kind == "session"
+    ? $"Đã nhận {tx.Amount:N0} đ cho lịch chơi nhóm."
+    : $"Đã nhận {tx.Amount:N0} đ. Đơn đặt sân của bạn đã được xác nhận.");
             else
                 html = Page(false, "Thanh toán chưa thành công",
                     "Giao dịch bị hủy hoặc không thành công. Đơn của bạn vẫn được giữ chỗ trong thời gian còn lại, bạn có thể thử thanh toán lại.");
@@ -119,6 +121,13 @@ public static class PaymentEndpoints
         tx.TransactionNo = q.GetValueOrDefault("vnp_TransactionNo");
         tx.BankCode = q.GetValueOrDefault("vnp_BankCode");
         if (ok) tx.PaidAt = DateTime.Now;
+        // Tiền đóng cho lịch chơi nhóm: xử lý riêng
+        if (tx.Kind == "session")
+        {
+            await db.SaveChangesAsync();
+            await SessionService.OnPaymentAsync(db, tx, ok);
+            return ("00", "Confirm Success", tx);
+        }
 
         if (ok)
         {

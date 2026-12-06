@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.OwnerInsightsPage"
+             x:DataType="vm:OwnerInsightsViewModel"
+             Title="Trợ lý cho sân">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}">
+        <CollectionView ItemsSource="{Binding Items}" Margin="16,12,16,0">
+            <CollectionView.Header>
+                <Label Text="Gợi ý dựa trên các đơn đặt của 4 tuần qua. Kéo xuống để tính lại."
+                       Style="{StaticResource SubLabel}" Margin="0,0,0,10" />
+            </CollectionView.Header>
+            <CollectionView.EmptyView>
+                <Label Text="Chưa có gợi ý nào." Style="{StaticResource SubLabel}"
+                       HorizontalOptions="Center" Margin="0,40" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:InsightItem">
+                    <Border Margin="0,0,0,12" Padding="14">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Label Text="{Binding Icon}" FontSize="30" VerticalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" />
+                                <HorizontalStackLayout Spacing="8" Margin="0,6,0,0">
+                                    <Button Text="{Binding ApplyText}" Style="{StaticResource SmallButton}"
+                                            IsVisible="{Binding CanApply}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OwnerInsightsViewModel}}, Path=ApplyCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Bỏ qua" Style="{StaticResource SmallButton}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:OwnerInsightsViewModel}}, Path=DismissCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

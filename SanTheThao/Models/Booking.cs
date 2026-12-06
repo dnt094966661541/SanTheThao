@@ -24,6 +24,8 @@ public class Booking
     public string PaymentStatus { get; set; } = "Thanh toán tại sân";
     public DateTime? HoldExpiresAt { get; set; }
     public DateTime? PaidAt { get; set; }
+    public string? RescheduleReason { get; set; }
+    public bool NeedsReschedule => !string.IsNullOrEmpty(RescheduleReason) && (Status == "Đã đặt" || IsPending);
 
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
     public string? FullImageUrl => HasImage ? SanTheThao.Services.ApiConfig.BaseUrl + ImageUrl : null;

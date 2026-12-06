@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using SanTheThao.Models;
 
+
 namespace SanTheThao.Services;
 
 public class AuthService(HttpClient http) : IAuthService
@@ -149,6 +150,7 @@ public class AuthService(HttpClient http) : IAuthService
 
     public void Logout()
     {
+        Session.Next();
         CurrentUser = null;
         http.DefaultRequestHeaders.Authorization = null;
         SecureStorage.Default.Remove(StorageKey);
@@ -274,5 +276,49 @@ public class AuthService(HttpClient http) : IAuthService
         {
             return "Không kết nối được máy chủ.";
         }
+    }
+    public async Task<string?> UpdateAvatarAsync(byte[] data, string contentType)
+    {
+        try
+        {
+            using var content = new ByteArrayContent(data);
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+            var res = await http.PostAsync("api/auth/avatar", content);
+            if (!res.IsSuccessStatusCode) return await ReadError(res);
+
+            var r = await res.Content.ReadFromJsonAsync<AvatarResponse>();
+            await SaveAvatarAsync(r?.AvatarUrl);
+            return null;
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
+
+    public async Task<string?> RemoveAvatarAsync()
+    {
+        try
+        {
+            var res = await http.DeleteAsync("api/auth/avatar");
+            if (!res.IsSuccessStatusCode) return await ReadError(res);
+
+            await SaveAvatarAsync(null);
+            return null;
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
+
+    // Cập nhật ảnh trong phiên đang dùng và trong phiên đã lưu
+    private async Task SaveAvatarAsync(string? url)
+    {
+        if (CurrentUser == null) return;
+        CurrentUser.AvatarUrl = url;
+        try { await SecureStorage.Default.SetAsync(StorageKey, JsonSerializer.Serialize(CurrentUser)); }
+        catch { }
     }
 }

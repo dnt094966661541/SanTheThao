@@ -111,6 +111,10 @@ public static class SessionService
                     Notify.Add(db, venue.OwnerId.Value, "booking", "Có đơn đặt mới (đã thanh toán)",
                         $"Lịch chơi nhóm tại {venue.Name} ngày {s.Date:dd/MM/yyyy} lúc {s.StartHour}h đã thanh toán.");
                 await db.SaveChangesAsync();
+
+                await GroupChat.UnpinSessionAsync(db, s.Id);
+                await GroupChat.PostSystemAsync(db, s.GroupId, s.CreatorId,
+                    $"✅ Đủ {s.PlayersNeeded} người! Sân {venue.Name} ngày {s.Date:dd/MM/yyyy} lúc {s.StartHour}h đã được đặt.");
                 return;
             }
             catch (DbUpdateException)
@@ -165,6 +169,9 @@ public static class SessionService
                         $"Đơn ngày {b.Date:dd/MM/yyyy} tại {b.Venue.Name} đã bị hủy.");
             }
         }
+
+        await GroupChat.UnpinSessionAsync(db, s.Id);
+        await GroupChat.PostSystemAsync(db, s.GroupId, s.CreatorId, $"❌ Lịch chơi ngày {s.Date:dd/MM/yyyy} đã hủy: {reason}.");
 
         if (refunds > 0) await NotifyAdminsAsync(db, refunds);
         await db.SaveChangesAsync();

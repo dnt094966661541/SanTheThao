@@ -15,4 +15,7 @@ public interface IGroupService
     Task<string?> LeaveAsync(Guid id);
     Task<string?> RemoveMemberAsync(Guid id, Guid userId);
     Task<string?> DeleteAsync(Guid id);
+    Task<string?> RenameAsync(Guid id, string name);
+    Task<string?> UploadAvatarAsync(Guid id, byte[] data, string contentType);
+    Task<string?> SetRoleAsync(Guid id, Guid userId, string role);
 }

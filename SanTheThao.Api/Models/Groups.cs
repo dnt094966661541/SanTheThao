@@ -6,9 +6,10 @@ public class PlayGroup
     public string Name { get; set; } = "";
     public string Sport { get; set; } = "";
     public string Description { get; set; } = "";
-    public Guid OwnerId { get; set; }
+    public Guid OwnerId { get; set; }                 // trưởng nhóm
     public string Code { get; set; } = "";
     public bool IsPublic { get; set; } = true;
+    public string? AvatarUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
@@ -17,6 +18,7 @@ public class GroupMember
     public int Id { get; set; }
     public Guid GroupId { get; set; }
     public Guid UserId { get; set; }
+    public string Role { get; set; } = "Member";      // Member hoặc Deputy (phó nhóm). Trưởng nhóm là PlayGroup.OwnerId
     public DateTime JoinedAt { get; set; } = DateTime.Now;
 }
 
@@ -53,8 +55,11 @@ public static class GroupSports
 public record CreateGroupRequest(string Name, string Sport, string? Description, bool IsPublic);
 public record JoinByCodeRequest(string Code);
 public record JoinRequestBody(string? Message);
-public record GroupMemberDto(Guid UserId, string Name, bool IsOwner);
+public record RenameGroupRequest(string Name);
+public record SetGroupRoleRequest(string Role);
+public record GroupMemberDto(Guid UserId, string Name, bool IsOwner, string Role);
 public record GroupRequestDto(int Id, Guid UserId, string Name, string Message, DateTime CreatedAt);
 public record GroupDto(Guid Id, string Name, string Sport, string Icon, string Description, bool IsPublic,
     int MemberCount, int Limit, int MinPlayers, int MaxPlayers, bool IsMember, bool IsOwner, string OwnerName,
-    string? MyRequestStatus, string? Code, List<GroupMemberDto> Members, List<GroupRequestDto> Requests);
+    string? MyRequestStatus, string? Code, List<GroupMemberDto> Members, List<GroupRequestDto> Requests,
+    string? AvatarUrl, string MyRole);

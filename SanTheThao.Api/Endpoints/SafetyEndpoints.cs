@@ -28,13 +28,21 @@ public static class SafetyEndpoints
                 if (await db.ChatReports.AnyAsync(r => r.ReporterId == uid && r.MessageId == messageId))
                     return Results.BadRequest("Bạn đã báo cáo tin nhắn này rồi.");
 
+                var snapshot = msg.Kind switch
+                {
+                    "video" => "[Video] " + msg.MediaUrl,
+                    "voice" => "[Tin nhắn thoại] " + msg.MediaUrl,
+                    "location" => $"[Vị trí] {msg.Latitude}, {msg.Longitude}",
+                    _ => msg.Text
+                };
+
                 db.ChatReports.Add(new ChatReport
                 {
                     ReporterId = uid,
                     ReportedUserId = msg.UserId,
                     MatchId = id,                                   // mã nhóm
                     MessageId = messageId,
-                    MessageText = msg.Text.Length > 1000 ? msg.Text[..1000] : msg.Text,
+                    MessageText = snapshot.Length > 1000 ? snapshot[..1000] : snapshot,
                     ImageUrl = msg.ImageUrl,
                     Reason = reason
                 });

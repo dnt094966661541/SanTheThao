@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SanTheThao.Api.Data;
+using SanTheThao.Api.Hubs;
 using SanTheThao.Api.Models;
 using SanTheThao.Api.Services;
 
@@ -81,7 +83,7 @@ public static class SessionEndpoints
         }).RequireAuthorization();
 
         // Tạo lịch chơi
-        app.MapPost("/api/groups/{id:guid}/sessions", async (Guid id, CreateSessionRequest req, ClaimsPrincipal me, AppDbContext db) =>
+        app.MapPost("/api/groups/{id:guid}/sessions", async (Guid id, CreateSessionRequest req, ClaimsPrincipal me, AppDbContext db, IHubContext<ChatHub> hub) =>
         {
             var uid = UserIdOf(me);
             var grp = await db.PlayGroups.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
@@ -143,6 +145,12 @@ public static class SessionEndpoints
                     $"GroupDetail?id={id}");
 
             await db.SaveChangesAsync();
+
+            var summary = $"📅 Lịch chơi mới: {venue.Name}\n🗓 {date:dd/MM/yyyy} · {req.StartHour:00}h-{req.StartHour + req.DurationHours:00}h\n" +
+                          $"👥 Cần {req.PlayersNeeded} người · 💰 {perPerson:N0} đ/người\n⏰ Hạn đóng tiền: {deadline:HH:mm dd/MM}";
+            await GroupChat.PostSystemAsync(db, id, uid, summary, session.Id, pin: true);
+            await hub.Clients.Group(ChatHub.Group(id)).SendAsync("NewMessage", id);
+
             return Results.Ok();
         }).RequireAuthorization();
 

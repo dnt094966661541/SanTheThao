@@ -11,6 +11,8 @@ using System.Security.Claims;
 using System.Text;
 using static SanTheThao.Api.Models.Promotion;
 using SanTheThao.Api.Services;
+using Microsoft.AspNetCore.Routing;
+using SanTheThao.Api.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,9 +66,22 @@ builder.Services.AddSingleton<ISmsSender, SimulatedSmsSender>();
 builder.Services.AddScoped<OtpService>();
 builder.Services.AddHostedService<PendingBookingCleaner>();
 builder.Services.AddHostedService<GroupSessionWorker>();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
-
+// Ghi lại mọi yêu cầu trả 404: do thiếu đường dẫn hay do không tìm thấy dữ liệu
+app.Use(async (ctx, next) =>
+{
+    await next();
+    if (ctx.Response.StatusCode == 404 && ctx.Request.Path.StartsWithSegments("/api"))
+    {
+        var ep = ctx.GetEndpoint();
+        app.Logger.LogWarning("404 {Method} {Path} | {Kind}", ctx.Request.Method, ctx.Request.Path,
+            ep == null
+                ? "KHÔNG CÓ ĐƯỜNG DẪN NÀY trong API đang chạy"
+                : "đường dẫn CÓ tồn tại nhưng không tìm thấy dữ liệu");
+    }
+});
 var uploadsDir = Path.Combine(builder.Environment.ContentRootPath, "uploads");
 Directory.CreateDirectory(uploadsDir);
 app.UseStaticFiles(new StaticFileOptions
@@ -526,4 +541,21 @@ app.MapInsightEndpoints();
 app.MapSessionEndpoints();
 app.MapGroupEndpoints();
 app.MapTournamentEndpoints();
+app.MapChatEndpoints();
+app.MapSafetyEndpoints();
+app.MapHub<ChatHub>("/hubs/chat");
+app.MapGet("/api/dev/version", () => "chat-nhom-v2");
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/dev/routes", (EndpointDataSource eds) =>
+        eds.Endpoints.OfType<RouteEndpoint>()
+            .Select(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.FirstOrDefault() ?? "*") + " " + e.RoutePattern.RawText)
+            .Where(s => s.Contains("chat") || s.Contains("/api/groups"))
+            .OrderBy(s => s).ToList());
+
+    app.MapGet("/api/dev/groups", async (AppDbContext db) =>
+        await db.PlayGroups.AsNoTracking()
+            .Select(g => new { g.Id, g.Name, Members = db.GroupMembers.Count(m => m.GroupId == g.Id) })
+            .ToListAsync());
+}
 app.Run();

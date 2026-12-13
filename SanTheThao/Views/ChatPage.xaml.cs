@@ -16,9 +16,8 @@ public partial class ChatPage : ContentPage
 
     private void OnScrollToEnd()
     {
-        MainThread.BeginInvokeOnMainThread(async () =>
+        MainThread.BeginInvokeOnMainThread(() =>
         {
-            await Task.Delay(120);   // chờ danh sách vẽ xong rồi mới cuộn
             if (_vm.Messages.Count > 0)
                 MessageList.ScrollTo(_vm.Messages.Count - 1, position: ScrollToPosition.End, animate: false);
         });

@@ -43,6 +43,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ChatBlock> ChatBlocks => Set<ChatBlock>();
     public DbSet<ChatReport> ChatReports => Set<ChatReport>();
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
+    public DbSet<MessageHide> MessageHides => Set<MessageHide>();
+    public DbSet<MessageStar> MessageStars => Set<MessageStar>();
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
@@ -283,5 +285,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         mb.Entity<DeviceToken>().Property(d => d.Token).HasMaxLength(400);
         mb.Entity<DeviceToken>().HasIndex(d => d.Token).IsUnique();
         mb.Entity<DeviceToken>().HasIndex(d => d.UserId);
+        mb.Entity<MatchMessage>().Property(m => m.Kind).HasMaxLength(12).HasDefaultValue("text");
+        mb.Entity<MatchMessage>().HasIndex(m => new { m.MatchId, m.IsPinned });
+        mb.Entity<MessageHide>().HasIndex(h => new { h.UserId, h.MessageId }).IsUnique();
+        mb.Entity<MessageHide>().HasIndex(h => new { h.UserId, h.GroupId });
+        mb.Entity<MessageStar>().HasIndex(s => new { s.UserId, s.MessageId }).IsUnique();
+        mb.Entity<MessageStar>().HasIndex(s => new { s.UserId, s.GroupId });
+        mb.Entity<PlayGroup>().Property(g => g.AvatarUrl).HasMaxLength(300);
+        mb.Entity<GroupMember>().Property(m => m.Role).HasMaxLength(10).HasDefaultValue("Member");
+        mb.Entity<MatchMessage>().Property(m => m.MediaUrl).HasMaxLength(300);
     }
 }

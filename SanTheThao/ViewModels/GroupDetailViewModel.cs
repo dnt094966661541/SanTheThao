@@ -26,6 +26,7 @@ public partial class GroupDetailViewModel : ObservableObject
     [ObservableProperty] private GroupItem? group;
     [ObservableProperty] private bool isMember;
     [ObservableProperty] private bool isOwner;
+    [ObservableProperty] private bool isManager;
     [ObservableProperty] private bool canLeave;
     [ObservableProperty] private bool hasRequests;
     [ObservableProperty] private bool hasSessions;
@@ -43,12 +44,15 @@ public partial class GroupDetailViewModel : ObservableObject
             Group = g;
             IsMember = g.IsMember;
             IsOwner = g.IsOwner;
+            IsManager = g.IsManager;
             CanLeave = g.IsMember && !g.IsOwner;
 
             Members.Clear();
             foreach (var m in g.Members)
             {
-                m.CanRemove = g.IsOwner && !m.IsOwner;
+                m.CanRemove = g.IsManager && !m.IsOwner && !(g.MyRole == "Deputy" && m.Role == "Deputy");
+                m.CanPromote = g.IsOwner && !m.IsOwner && m.Role == "Member";
+                m.CanDemote = g.IsOwner && m.Role == "Deputy";
                 Members.Add(m);
             }
 
@@ -64,6 +68,7 @@ public partial class GroupDetailViewModel : ObservableObject
         }
     }
 
+    // ----- Lịch chơi -----
     private async Task LoadSessionsAsync()
     {
         Sessions.Clear();
@@ -139,7 +144,7 @@ public partial class GroupDetailViewModel : ObservableObject
         await LoadSessionsAsync();
     }
 
-    // Phòng chat dùng lại trang chat cũ, mã phòng chính là mã nhóm
+    // ----- Phòng chat, mã nhóm -----
     [RelayCommand]
     private Task OpenChatAsync() => Shell.Current.GoToAsync($"MatchChat?id={Id}");
 
@@ -158,7 +163,7 @@ public partial class GroupDetailViewModel : ObservableObject
     private async Task RequestAsync()
     {
         var msg = await Shell.Current.DisplayPromptAsync("Xin vào nhóm",
-            "Lời nhắn cho chủ nhóm (ví dụ trình độ của bạn):", "Gửi", "Hủy", maxLength: 200);
+            "Lời nhắn cho trưởng nhóm (ví dụ trình độ của bạn):", "Gửi", "Hủy", maxLength: 200);
         if (msg == null) return;
 
         var error = await _svc.RequestJoinAsync(Id, msg);
@@ -167,10 +172,68 @@ public partial class GroupDetailViewModel : ObservableObject
             await Shell.Current.DisplayAlertAsync("Chưa gửi được", error, "OK");
             return;
         }
-        await Shell.Current.DisplayAlertAsync("Đã gửi", "Chủ nhóm sẽ xem và duyệt yêu cầu của bạn.", "OK");
+        await Shell.Current.DisplayAlertAsync("Đã gửi", "Trưởng nhóm sẽ xem và duyệt yêu cầu của bạn.", "OK");
         await LoadAsync();
     }
 
+    // ----- Đổi tên, ảnh nhóm (trưởng nhóm, phó nhóm) -----
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        if (Group == null) return;
+        var name = await Shell.Current.DisplayPromptAsync("Đổi tên nhóm", "Tên mới (3 đến 40 ký tự):",
+            "Lưu", "Hủy", initialValue: Group.Name, maxLength: 40);
+        if (string.IsNullOrWhiteSpace(name) || name.Trim() == Group.Name) return;
+
+        var error = await _svc.RenameAsync(Id, name.Trim());
+        if (error != null)
+        {
+            await Shell.Current.DisplayAlertAsync("Chưa đổi được", error, "OK");
+            return;
+        }
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ChangeAvatarAsync()
+    {
+        try
+        {
+            var file = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions { Title = "Chọn ảnh nhóm" });
+            if (file == null) return;
+
+            await using var stream = await file.OpenReadAsync();
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            if (ms.Length > 8 * 1024 * 1024)
+            {
+                await Shell.Current.DisplayAlertAsync("Ảnh quá lớn", "Ảnh tối đa 8 MB.", "OK");
+                return;
+            }
+
+            var type = Path.GetExtension(file.FileName).ToLowerInvariant() switch
+            {
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => "image/jpeg"
+            };
+
+            var error = await _svc.UploadAvatarAsync(Id, ms.ToArray(), type);
+            if (error != null)
+            {
+                await Shell.Current.DisplayAlertAsync("Chưa đổi được", error, "OK");
+                return;
+            }
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await Shell.Current.DisplayAlertAsync("Lỗi", "Không mở được thư viện ảnh.", "OK");
+        }
+    }
+
+    // ----- Yêu cầu xin vào nhóm -----
     [RelayCommand]
     private Task ApproveAsync(GroupRequestItem item) => ReviewAsync(item, true);
 
@@ -188,6 +251,7 @@ public partial class GroupDetailViewModel : ObservableObject
         await LoadAsync();
     }
 
+    // ----- Thành viên: xóa, chọn hoặc bỏ phó nhóm -----
     [RelayCommand]
     private async Task RemoveAsync(GroupMemberItem member)
     {
@@ -195,6 +259,23 @@ public partial class GroupDetailViewModel : ObservableObject
         if (!yes) return;
 
         var error = await _svc.RemoveMemberAsync(Id, member.UserId);
+        if (error != null)
+        {
+            await Shell.Current.DisplayAlertAsync("Chưa làm được", error, "OK");
+            return;
+        }
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private Task PromoteAsync(GroupMemberItem member) => SetRoleAsync(member, "Deputy");
+
+    [RelayCommand]
+    private Task DemoteAsync(GroupMemberItem member) => SetRoleAsync(member, "Member");
+
+    private async Task SetRoleAsync(GroupMemberItem member, string role)
+    {
+        var error = await _svc.SetRoleAsync(Id, member.UserId, role);
         if (error != null)
         {
             await Shell.Current.DisplayAlertAsync("Chưa làm được", error, "OK");

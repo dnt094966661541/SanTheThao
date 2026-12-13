@@ -1,5 +1,6 @@
-﻿using System.Net.Http.Json;
-using SanTheThao.Models;
+﻿using SanTheThao.Models;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace SanTheThao.Services;
 
@@ -127,7 +128,120 @@ public class CommunityService(HttpClient http) : ICommunityService
 
     private static async Task<string> ReadError(HttpResponseMessage res)
     {
-        try { return await res.Content.ReadFromJsonAsync<string>() ?? "Có lỗi xảy ra."; }
-        catch { return "Có lỗi xảy ra."; }
+        var fallback = $"Có lỗi xảy ra (mã {(int)res.StatusCode}).";
+        try { return await res.Content.ReadFromJsonAsync<string>() ?? fallback; }
+        catch { return fallback; }
     }
+    public Task<string?> RecallAsync(Guid matchId, int messageId) =>
+    ChatActionAsync(HttpMethod.Post, $"api/matches/{matchId}/chat/{messageId}/recall");
+
+    public Task<string?> HideMessageAsync(Guid matchId, int messageId) =>
+        ChatActionAsync(HttpMethod.Post, $"api/matches/{matchId}/chat/{messageId}/hide");
+
+    public Task<string?> StarMessageAsync(Guid matchId, int messageId, bool star) =>
+        ChatActionAsync(star ? HttpMethod.Post : HttpMethod.Delete, $"api/matches/{matchId}/chat/{messageId}/star");
+
+    public Task<string?> PinMessageAsync(Guid matchId, int messageId, bool pin) =>
+        ChatActionAsync(pin ? HttpMethod.Post : HttpMethod.Delete, $"api/matches/{matchId}/chat/{messageId}/pin");
+
+    public async Task<(string? Error, List<ChatMessage>? Messages)> GetStarredAsync(Guid matchId)
+    {
+        try
+        {
+            var res = await http.GetAsync($"api/matches/{matchId}/chat/starred");
+            if (!res.IsSuccessStatusCode) return (await ReadError(res), null);
+            return (null, await res.Content.ReadFromJsonAsync<List<ChatMessage>>() ?? new());
+        }
+        catch (Exception)
+        {
+            return ("Không kết nối được máy chủ.", null);
+        }
+    }
+
+    private async Task<string?> ChatActionAsync(HttpMethod method, string url)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(method, url);
+            using var res = await http.SendAsync(req);
+            return res.IsSuccessStatusCode ? null : await ReadError(res);
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
+    public Task<(string? Error, ChatMessage? Message)> SendChatVideoAsync(Guid matchId, byte[] data, string contentType) =>
+    PostChatBytesAsync($"api/matches/{matchId}/chat/video", data, contentType);
+
+    public Task<(string? Error, ChatMessage? Message)> SendChatVoiceAsync(Guid matchId, byte[] data, int seconds) =>
+        PostChatBytesAsync($"api/matches/{matchId}/chat/voice?seconds={seconds}", data, "audio/mp4");
+
+    public async Task<(string? Error, ChatMessage? Message)> SendChatLocationAsync(Guid matchId, double latitude, double longitude, string note)
+    {
+        try
+        {
+            var res = await http.PostAsJsonAsync($"api/matches/{matchId}/chat/location", new { latitude, longitude, note });
+            if (!res.IsSuccessStatusCode) return (await ReadError(res), null);
+            return (null, await res.Content.ReadFromJsonAsync<ChatMessage>());
+        }
+        catch (Exception)
+        {
+            return ("Không kết nối được máy chủ.", null);
+        }
+    }
+
+    private async Task<(string? Error, ChatMessage? Message)> PostChatBytesAsync(string url, byte[] data, string contentType)
+    {
+        try
+        {
+            using var content = new ByteArrayContent(data);
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+            var res = await http.PostAsync(url, content);
+            if (!res.IsSuccessStatusCode) return (await ReadError(res), null);
+            return (null, await res.Content.ReadFromJsonAsync<ChatMessage>());
+        }
+        catch (Exception)
+        {
+            return ("Không kết nối được máy chủ hoặc tệp quá lớn.", null);
+        }
+    }
+    public async Task<(string? Error, ChatMessage? Message)> SendChatImageAsync(Guid matchId, byte[] data, string contentType)
+    {
+        try
+        {
+            using var content = new ByteArrayContent(data);
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+            var res = await http.PostAsync($"api/matches/{matchId}/chat/image", content);
+            if (!res.IsSuccessStatusCode) return (await ReadError(res), null);
+            return (null, await res.Content.ReadFromJsonAsync<ChatMessage>());
+        }
+        catch (Exception)
+        {
+            return ("Không kết nối được máy chủ.", null);
+        }
+    }
+
+    public Task<string?> ReportMessageAsync(Guid matchId, int messageId, string reason) =>
+        PostAsync($"api/matches/{matchId}/chat/{messageId}/report", new { reason });
+
+    public Task<string?> BlockUserAsync(Guid userId) => PostAsync($"api/blocks/{userId}");
+
+    public async Task<string?> UnblockUserAsync(Guid userId)
+    {
+        try
+        {
+            var res = await http.DeleteAsync($"api/blocks/{userId}");
+            return res.IsSuccessStatusCode ? null : await ReadError(res);
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
+    }
+
+    public async Task<List<BlockedUser>> GetBlocksAsync() =>
+        await http.GetFromJsonAsync<List<BlockedUser>>("api/blocks") ?? new();
 }

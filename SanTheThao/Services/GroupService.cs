@@ -1,5 +1,6 @@
 ﻿using System.Net.Http.Json;
 using SanTheThao.Models;
+using System.Net.Http.Headers;
 
 namespace SanTheThao.Services;
 
@@ -70,5 +71,26 @@ public class GroupService(HttpClient http) : IGroupService
     {
         try { return await res.Content.ReadFromJsonAsync<string>() ?? "Có lỗi xảy ra."; }
         catch { return "Có lỗi xảy ra."; }
+    }
+    public Task<string?> RenameAsync(Guid id, string name) =>
+    SendAsync(HttpMethod.Post, $"api/groups/{id}/rename", new { name });
+
+    public Task<string?> SetRoleAsync(Guid id, Guid userId, string role) =>
+        SendAsync(HttpMethod.Post, $"api/groups/{id}/members/{userId}/role", new { role });
+
+    public async Task<string?> UploadAvatarAsync(Guid id, byte[] data, string contentType)
+    {
+        try
+        {
+            using var content = new ByteArrayContent(data);
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+            var res = await http.PostAsync($"api/groups/{id}/avatar", content);
+            return res.IsSuccessStatusCode ? null : await ReadError(res);
+        }
+        catch (Exception)
+        {
+            return "Không kết nối được máy chủ.";
+        }
     }
 }

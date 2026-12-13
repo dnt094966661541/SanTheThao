@@ -7,11 +7,45 @@
              x:DataType="vm:ChatViewModel"
              Title="{Binding TitleText}">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="⭐" Command="{Binding ToggleStarredCommand}" />
+        <ToolbarItem Text="Nhóm" Command="{Binding OpenGroupCommand}" />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <Label Grid.Row="0" Text="{Binding InfoText}" Style="{StaticResource SubLabel}"
-               HorizontalOptions="Center" Margin="0,8" />
+        <!-- Thông tin, tin ghim -->
+        <VerticalStackLayout Grid.Row="0" Spacing="4" Padding="12,6,12,0">
+            <Label Text="{Binding InfoText}" Style="{StaticResource SubLabel}" HorizontalOptions="Center" />
+            <Label Text="{Binding NoticeText}" TextColor="{StaticResource Green}" FontSize="12" HorizontalOptions="Center" />
 
+            <Border Padding="10,8" IsVisible="{Binding HasPinned}"
+                    BackgroundColor="{AppThemeBinding Light=#FEF3D7, Dark=#3A2F10}" StrokeThickness="0">
+                <Label Text="{Binding PinnedPreview}" FontSize="13" LineBreakMode="TailTruncation" MaxLines="1"
+                       TextColor="{AppThemeBinding Light=#6B4E00, Dark=#F2C94C}" />
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding TogglePinnedListCommand}" />
+                </Border.GestureRecognizers>
+            </Border>
+
+            <VerticalStackLayout Spacing="4" IsVisible="{Binding ShowPinnedList}"
+                                 BindableLayout.ItemsSource="{Binding Pinned}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="models:ChatMessage">
+                        <Border Padding="10,8" StrokeShape="RoundRectangle 10">
+                            <Label Text="{Binding PreviewText}" FontSize="13" />
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=OpenPinnedCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <!-- Danh sách tin nhắn -->
         <CollectionView x:Name="MessageList" Grid.Row="1" ItemsSource="{Binding Messages}" Margin="12,0">
             <CollectionView.EmptyView>
                 <Label Text="Chưa có tin nhắn nào. Bạn hãy chào mọi người nhé!"
@@ -19,18 +53,118 @@
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:ChatMessage">
-                    <Border Margin="0,4" Padding="12,8" MaximumWidthRequest="280"
-                            HorizontalOptions="{Binding Align}"
-                            BackgroundColor="{Binding BubbleColor}"
-                            StrokeShape="RoundRectangle 16">
-                        <VerticalStackLayout Spacing="2">
-                            <Label Text="{Binding UserName}" FontSize="11" FontAttributes="Bold"
-                                   TextColor="{StaticResource Green}" IsVisible="{Binding ShowName}" />
-                            <Label Text="{Binding Text}" TextColor="{Binding TextColor}" FontSize="15" />
-                            <Label Text="{Binding TimeText}" TextColor="{Binding TimeColor}"
-                                   FontSize="10" HorizontalOptions="End" />
-                        </VerticalStackLayout>
-                    </Border>
+                    <VerticalStackLayout>
+
+                        <!-- Tin của hệ thống: đổi tên, ảnh nhóm, lịch chơi đã chốt... -->
+                        <Label Text="{Binding ShownText}" IsVisible="{Binding IsSystem}"
+                               Style="{StaticResource SubLabel}" FontSize="12"
+                               HorizontalTextAlignment="Center" Margin="20,8" />
+
+                        <!-- Thẻ lịch chơi -->
+                        <Border IsVisible="{Binding IsSession}" Margin="0,6" Padding="14"
+                                BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}"
+                                Stroke="{StaticResource Green}" StrokeShape="RoundRectangle 14">
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding Marks}" FontSize="12" IsVisible="{Binding HasMarks}" />
+                                    <Label Grid.Column="1" Text="⋯" FontSize="18" TextColor="#9CA3AF">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=MessageActionsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+                                <Label Text="{Binding ShownText}" FontSize="14" />
+                                <Button Text="Xem lịch chơi" Style="{StaticResource SmallButton}" HorizontalOptions="Start"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=OpenPinnedCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Tin của thành viên -->
+                        <Border IsVisible="{Binding IsNormal}" Margin="0,4" Padding="12,8" MaximumWidthRequest="280"
+                                HorizontalOptions="{Binding Align}" BackgroundColor="{Binding BubbleColor}"
+                                StrokeShape="RoundRectangle 16">
+                            <VerticalStackLayout Spacing="3">
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Label Text="{Binding UserName}" FontSize="11" FontAttributes="Bold"
+                                           TextColor="{StaticResource Green}" IsVisible="{Binding ShowName}" />
+                                    <Label Grid.Column="1" Text="⋯" FontSize="18" TextColor="#9CA3AF">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=MessageActionsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+
+                                <Image Source="{Binding FullImageUrl}" IsVisible="{Binding HasImage}"
+                                       Aspect="AspectFit" HeightRequest="180" WidthRequest="220">
+                                    <Image.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=OpenImageCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Image.GestureRecognizers>
+                                </Image>
+
+                                <!-- Video -->
+                                <Border IsVisible="{Binding IsVideo}" Padding="10" BackgroundColor="#F0F1F0"
+                                        StrokeShape="RoundRectangle 12" StrokeThickness="0">
+                                    <HorizontalStackLayout Spacing="10">
+                                        <Label Text="🎬" FontSize="28" VerticalOptions="Center" />
+                                        <VerticalStackLayout VerticalOptions="Center">
+                                            <Label Text="Video" TextColor="#222222" FontAttributes="Bold" />
+                                            <Label Text="Chạm để xem" TextColor="#6B7280" FontSize="12" />
+                                        </VerticalStackLayout>
+                                    </HorizontalStackLayout>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=OpenVideoCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                </Border>
+
+                                <!-- Tin nhắn thoại -->
+                                <Border IsVisible="{Binding IsVoice}" Padding="12,10" BackgroundColor="#F0F1F0"
+                                        StrokeShape="RoundRectangle 12" StrokeThickness="0">
+                                    <HorizontalStackLayout Spacing="10">
+                                        <Label Text="{Binding PlayIcon}" FontSize="22" TextColor="#1B8A3A" VerticalOptions="Center" />
+                                        <Label Text="{Binding VoiceText}" TextColor="#222222" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=PlayVoiceCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                </Border>
+
+                                <!-- Vị trí -->
+                                <Border IsVisible="{Binding IsLocation}" Padding="12,10" BackgroundColor="#F0F1F0"
+                                        StrokeShape="RoundRectangle 12" StrokeThickness="0">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="📍 Vị trí được chia sẻ" TextColor="#222222" FontAttributes="Bold" />
+                                        <Label Text="{Binding LocationText}" TextColor="#6B7280" FontSize="12" />
+                                        <Label Text="Chạm để mở bản đồ" TextColor="#1B8A3A" FontSize="12" />
+                                    </VerticalStackLayout>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ChatViewModel}}, Path=OpenLocationCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                </Border>
+
+                                <Label Text="{Binding ShownText}" TextColor="{Binding TextColor}" FontSize="15"
+                                       IsVisible="{Binding HasText}" />
+
+                                <HorizontalStackLayout HorizontalOptions="End" Spacing="6">
+                                    <Label Text="{Binding Marks}" FontSize="10" IsVisible="{Binding HasMarks}" />
+                                    <Label Text="{Binding TimeText}" TextColor="{Binding TimeColor}" FontSize="10" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
@@ -38,20 +172,40 @@
         <!-- Ô nhập tin nhắn -->
         <Border Grid.Row="2" Padding="12,8" StrokeShape="RoundRectangle 0" IsVisible="{Binding CanSend}">
             <VerticalStackLayout Spacing="4">
+                <Label Text="{Binding UploadText}" Style="{StaticResource SubLabel}" FontSize="12"
+                       IsVisible="{Binding IsUploading}" />
                 <Label Text="{Binding ErrorText}" TextColor="{StaticResource Danger}" FontSize="12" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <Border Style="{StaticResource InputBox}" HeightRequest="46">
+
+                <!-- Đang ghi âm -->
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsRecording}">
+                    <Label Text="🔴" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding RecordText}" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" />
+                    <Button Grid.Column="2" Text="Hủy" HeightRequest="46" WidthRequest="76"
+                            Style="{StaticResource OutlineButton}" Command="{Binding CancelRecordingCommand}" />
+                    <Button Grid.Column="3" Text="Gửi" HeightRequest="46" WidthRequest="76"
+                            Command="{Binding ToggleRecordingCommand}" />
+                </Grid>
+
+                <!-- Nhập tin -->
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" IsVisible="{Binding IsNotRecording}">
+                    <Button Grid.Column="0" Text="＋" HeightRequest="46" WidthRequest="48"
+                            Style="{StaticResource OutlineButton}" Padding="0" FontSize="22"
+                            Command="{Binding AttachCommand}" />
+                    <Border Grid.Column="1" Style="{StaticResource InputBox}" HeightRequest="46">
                         <Entry Text="{Binding Draft}" Placeholder="Nhập tin nhắn..." MaxLength="1000"
                                ReturnCommand="{Binding SendCommand}" />
                     </Border>
-                    <Button Grid.Column="1" Text="Gửi" HeightRequest="46" WidthRequest="80"
+                    <Button Grid.Column="2" Text="🎤" HeightRequest="46" WidthRequest="48"
+                            Style="{StaticResource OutlineButton}" Padding="0"
+                            Command="{Binding ToggleRecordingCommand}" />
+                    <Button Grid.Column="3" Text="Gửi" HeightRequest="46" WidthRequest="70"
                             Command="{Binding SendCommand}" />
                 </Grid>
             </VerticalStackLayout>
         </Border>
 
         <Border Grid.Row="2" Padding="14" StrokeShape="RoundRectangle 0" IsVisible="{Binding CannotSend}">
-            <Label Text="Kèo đã đóng hoặc đã kết thúc nên không nhắn thêm được."
+            <Label Text="Bạn không nhắn thêm được trong phòng này."
                    Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center" />
         </Border>
     </Grid>

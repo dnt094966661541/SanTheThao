@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using BarcodeScanning;
 
 namespace SanTheThao
@@ -22,7 +21,6 @@ namespace SanTheThao
 #if DEBUG
             builder.Logging.AddDebug();
 #endif
-
             // Home
             builder.Services.AddTransient<SanTheThao.ViewModels.HomeViewModel>();
             builder.Services.AddTransient<SanTheThao.Views.HomePage>();
@@ -128,6 +126,9 @@ namespace SanTheThao
             builder.Services.AddTransient<SanTheThao.ViewModels.MatchCreateViewModel>();
             builder.Services.AddTransient<SanTheThao.Views.MatchCreatePage>();
 
+#if ANDROID
+            builder.Services.AddSingleton<SanTheThao.Services.IAudioService, SanTheThao.AndroidAudioService>();
+#endif
             builder.Services.AddSingleton<SanTheThao.Services.IReminderService, SanTheThao.AndroidReminderService>();
             builder.Services.AddSingleton<SanTheThao.Services.INotificationService, SanTheThao.Services.NotificationService>();
             builder.Services.AddTransient<SanTheThao.ViewModels.NotificationsViewModel>();

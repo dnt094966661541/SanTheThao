@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:SanTheThao.ViewModels"
              xmlns:models="clr-namespace:SanTheThao.Models"
+             xmlns:controls="clr-namespace:SanTheThao.Controls"
              x:Class="SanTheThao.Views.GroupDetailPage"
              x:DataType="vm:GroupDetailViewModel"
              Title="Nhóm chơi">
@@ -10,18 +11,34 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="10">
 
+            <!-- Đầu trang: ảnh, tên, môn -->
             <Border Padding="16">
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding Group.Title}" Style="{StaticResource TitleLabel}" />
-                    <Label Text="{Binding Group.Sub}" Style="{StaticResource SubLabel}" />
-                    <Label Text="{Binding Group.SessionText}" Style="{StaticResource SubLabel}" FontSize="12" />
-                    <Label Text="{Binding Group.PublicText}" Style="{StaticResource SubLabel}" FontSize="12" />
-                    <Label Text="{Binding Group.Description}" Margin="0,4,0,0" IsVisible="{Binding Group.HasDescription}" />
-                    <Label Text="{Binding Group.RoleText}" Style="{StaticResource PriceLabel}" FontSize="13" />
-                </VerticalStackLayout>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <controls:VenuePhoto ImageUrl="{Binding Group.FullAvatarUrl}" Icon="{Binding Group.Icon}"
+                                         WidthRequest="76" HeightRequest="76" VerticalOptions="Start" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="3">
+                        <Label Text="{Binding Group.Name}" Style="{StaticResource TitleLabel}" />
+                        <Label Text="{Binding Group.Sub}" Style="{StaticResource SubLabel}" />
+                        <Label Text="{Binding Group.SessionText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                        <Label Text="{Binding Group.PublicText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                        <Label Text="{Binding Group.Description}" IsVisible="{Binding Group.HasDescription}" />
+                        <Label Text="{Binding Group.RoleText}" Style="{StaticResource PriceLabel}" FontSize="13" />
+                    </VerticalStackLayout>
+                </Grid>
             </Border>
 
+            <!-- Trưởng nhóm, phó nhóm -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsManager}">
+                <Button Text="✏️ Đổi tên nhóm" Style="{StaticResource OutlineButton}" Command="{Binding RenameCommand}" />
+                <Button Grid.Column="1" Text="🖼️ Đổi ảnh nhóm" Style="{StaticResource OutlineButton}"
+                        Command="{Binding ChangeAvatarCommand}" />
+            </Grid>
+
             <Button Text="💬  Nhắn tin nhóm" Command="{Binding OpenChatCommand}" IsVisible="{Binding IsMember}" />
+
+            <Button Text="Xin vào nhóm" Command="{Binding RequestCommand}" IsVisible="{Binding Group.CanRequest}" />
+            <Label Text="{Binding Group.ActionHint}" Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center"
+                   IsVisible="{Binding Group.HasActionHint}" />
 
             <!-- Lịch chơi -->
             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsMember}" Margin="0,6,0,0">
@@ -78,10 +95,7 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
-            <Button Text="Xin vào nhóm" Command="{Binding RequestCommand}" IsVisible="{Binding Group.CanRequest}" />
-            <Label Text="{Binding Group.ActionHint}" Style="{StaticResource SubLabel}" HorizontalTextAlignment="Center"
-                   IsVisible="{Binding Group.HasActionHint}" />
-
+            <!-- Mã nhóm -->
             <Border Padding="14" IsVisible="{Binding Group.HasCode}">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="{Binding Group.CodeText}" FontAttributes="Bold" FontSize="18"
@@ -91,7 +105,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Yêu cầu xin vào nhóm (chỉ chủ nhóm thấy) -->
+            <!-- Yêu cầu xin vào nhóm (trưởng nhóm, phó nhóm) -->
             <Label Text="Yêu cầu xin vào nhóm" Style="{StaticResource SectionLabel}" Margin="0,6,0,0"
                    IsVisible="{Binding HasRequests}" />
             <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Requests}">
@@ -121,13 +135,27 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="models:GroupMemberItem">
                         <Border Padding="12">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <Label Text="{Binding Text}" VerticalOptions="Center" />
-                                <Button Grid.Column="1" Text="Xóa" Style="{StaticResource SmallDangerButton}"
-                                        IsVisible="{Binding CanRemove}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=RemoveCommand}"
-                                        CommandParameter="{Binding .}" />
-                            </Grid>
+                            <VerticalStackLayout Spacing="6">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Badge}" Style="{StaticResource SubLabel}" FontSize="12"
+                                           IsVisible="{Binding HasBadge}" />
+                                </VerticalStackLayout>
+                                <FlexLayout Wrap="Wrap">
+                                    <Button Text="Chọn làm phó nhóm" Style="{StaticResource SmallButton}" Margin="0,0,8,4"
+                                            IsVisible="{Binding CanPromote}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=PromoteCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Bỏ phó nhóm" Style="{StaticResource SmallButton}" Margin="0,0,8,4"
+                                            IsVisible="{Binding CanDemote}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=DemoteCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="Xóa" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,4"
+                                            IsVisible="{Binding CanRemove}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=RemoveCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>

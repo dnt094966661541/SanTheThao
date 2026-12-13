@@ -30,4 +30,17 @@ public interface ICommunityService
     Task<string?> CloseMatchAsync(Guid id);
     Task<(string? Error, ChatState? State)> GetChatAsync(Guid matchId, int after);
     Task<(string? Error, ChatMessage? Message)> SendChatAsync(Guid matchId, string text);
+    Task<string?> RecallAsync(Guid matchId, int messageId);
+    Task<string?> HideMessageAsync(Guid matchId, int messageId);
+    Task<string?> StarMessageAsync(Guid matchId, int messageId, bool star);
+    Task<string?> PinMessageAsync(Guid matchId, int messageId, bool pin);
+    Task<(string? Error, List<ChatMessage>? Messages)> GetStarredAsync(Guid matchId);
+    Task<(string? Error, ChatMessage? Message)> SendChatVideoAsync(Guid matchId, byte[] data, string contentType);
+    Task<(string? Error, ChatMessage? Message)> SendChatVoiceAsync(Guid matchId, byte[] data, int seconds);
+    Task<(string? Error, ChatMessage? Message)> SendChatLocationAsync(Guid matchId, double latitude, double longitude, string note);
+    Task<(string? Error, ChatMessage? Message)> SendChatImageAsync(Guid matchId, byte[] data, string contentType);
+    Task<string?> ReportMessageAsync(Guid matchId, int messageId, string reason);
+    Task<string?> BlockUserAsync(Guid userId);
+    Task<string?> UnblockUserAsync(Guid userId);
+    Task<List<BlockedUser>> GetBlocksAsync();
 }

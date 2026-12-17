@@ -103,4 +103,6 @@ public partial class OwnerHomeViewModel : ObservableObject
         Shell.Current.GoToAsync($"Closures?id={venue.Id}&name={Uri.EscapeDataString(venue.Name)}");
     [RelayCommand]
     private Task InsightsAsync() => Shell.Current.GoToAsync("OwnerInsights");
+    [RelayCommand]
+    private Task WalletAsync() => Shell.Current.GoToAsync("Wallet");
 }

@@ -180,6 +180,13 @@ namespace SanTheThao
             builder.Services.AddTransient<SanTheThao.Views.TournamentCreatePage>();
             builder.Services.AddTransient<SanTheThao.ViewModels.TournamentDetailViewModel>();
             builder.Services.AddTransient<SanTheThao.Views.TournamentDetailPage>();
+            builder.Services.AddSingleton<SanTheThao.Services.IWalletService, SanTheThao.Services.WalletService>();
+            builder.Services.AddTransient<SanTheThao.ViewModels.WalletViewModel>();
+            builder.Services.AddTransient<SanTheThao.Views.WalletPage>();
+            builder.Services.AddTransient<SanTheThao.ViewModels.WithdrawViewModel>();
+            builder.Services.AddTransient<SanTheThao.Views.WithdrawPage>();
+            builder.Services.AddTransient<SanTheThao.ViewModels.AdminWithdrawalsViewModel>();
+            builder.Services.AddTransient<SanTheThao.Views.AdminWithdrawalsPage>();
             return builder.Build();
         }
     }

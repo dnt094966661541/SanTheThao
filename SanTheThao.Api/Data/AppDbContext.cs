@@ -45,6 +45,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<DeviceToken> DeviceTokens => Set<DeviceToken>();
     public DbSet<MessageHide> MessageHides => Set<MessageHide>();
     public DbSet<MessageStar> MessageStars => Set<MessageStar>();
+    public DbSet<WalletEntry> WalletEntries => Set<WalletEntry>();
+    public DbSet<Withdrawal> Withdrawals => Set<Withdrawal>();
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
@@ -294,5 +296,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         mb.Entity<PlayGroup>().Property(g => g.AvatarUrl).HasMaxLength(300);
         mb.Entity<GroupMember>().Property(m => m.Role).HasMaxLength(10).HasDefaultValue("Member");
         mb.Entity<MatchMessage>().Property(m => m.MediaUrl).HasMaxLength(300);
+        mb.Entity<WalletEntry>().Property(e => e.Type).HasMaxLength(20);
+        mb.Entity<WalletEntry>().Property(e => e.Note).HasMaxLength(200);
+        mb.Entity<WalletEntry>().Property(e => e.Amount).HasPrecision(18, 0);
+        mb.Entity<WalletEntry>().HasIndex(e => e.OwnerId);
+        // Mỗi đơn chỉ được ghi sổ một lần cho mỗi loại khoản
+        mb.Entity<WalletEntry>().HasIndex(e => new { e.BookingId, e.Type }).IsUnique().HasFilter("[BookingId] IS NOT NULL");
+
+        mb.Entity<Withdrawal>().Property(w => w.Amount).HasPrecision(18, 0);
+        mb.Entity<Withdrawal>().Property(w => w.BankName).HasMaxLength(40);
+        mb.Entity<Withdrawal>().Property(w => w.AccountNumber).HasMaxLength(19);
+        mb.Entity<Withdrawal>().Property(w => w.AccountName).HasMaxLength(60);
+        mb.Entity<Withdrawal>().Property(w => w.Status).HasMaxLength(12);
+        mb.Entity<Withdrawal>().Property(w => w.AdminNote).HasMaxLength(200);
+        mb.Entity<Withdrawal>().HasIndex(w => new { w.OwnerId, w.Status });
     }
 }

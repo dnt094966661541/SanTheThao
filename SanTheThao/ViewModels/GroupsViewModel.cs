@@ -32,10 +32,15 @@ public partial class GroupsViewModel : ObservableObject
     public bool IsMine => Segment == 0;
     public bool IsDiscover => Segment == 1;
 
-    [ObservableProperty] private string sportFilter = "Tất cả";
+    [ObservableProperty] private int sportIndex;
     [ObservableProperty] private string searchText = "";
 
-    partial void OnSportFilterChanged(string value) => _ = LoadDiscoverAsync();
+    private string SportFilter => SportIndex >= 0 && SportIndex < SportFilters.Count ? SportFilters[SportIndex] : "Tất cả";
+
+    partial void OnSportIndexChanged(int value)
+    {
+        if (value >= 0) _ = LoadDiscoverAsync();
+    }
 
     [RelayCommand]
     private void SelectSegment(string value) => Segment = int.Parse(value);

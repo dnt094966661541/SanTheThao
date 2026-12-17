@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.WalletPage"
+             x:DataType="vm:WalletViewModel"
+             Title="Ví và rút tiền">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="10">
+
+                <Border Padding="18">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Số dư có thể rút" Style="{StaticResource SubLabel}" />
+                        <Label Text="{Binding BalanceText}" FontSize="32" FontAttributes="Bold" TextColor="{Binding BalanceColor}" />
+                        <Label Text="{Binding PendingText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                        <Label Text="{Binding StatsText}" Style="{StaticResource SubLabel}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="💸  Rút tiền" Command="{Binding WithdrawCommand}" IsEnabled="{Binding CanWithdraw}" />
+                <Label Text="{Binding HintText}" Style="{StaticResource SubLabel}" FontSize="12" HorizontalTextAlignment="Center" />
+
+                <Border BackgroundColor="{AppThemeBinding Light=#E8F5EC, Dark=#1F3A28}" StrokeThickness="0" Padding="12">
+                    <Label Text="{Binding FeeNote}" Style="{StaticResource SubLabel}" FontSize="12" />
+                </Border>
+
+                <Label Text="Yêu cầu rút tiền" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" IsVisible="{Binding HasHistory}" />
+                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Withdrawals}" IsVisible="{Binding HasHistory}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:WithdrawalItem">
+                            <Border Padding="12">
+                                <VerticalStackLayout Spacing="3">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16" />
+                                        <Border Grid.Column="1" StrokeThickness="0" Padding="8,3" StrokeShape="RoundRectangle 10"
+                                                BackgroundColor="{Binding StatusBackColor}">
+                                            <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold" TextColor="{Binding StatusColor}" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" FontSize="12" />
+                                    <Label Text="{Binding NoteText}" Style="{StaticResource SubLabel}" FontSize="12" IsVisible="{Binding HasNote}" />
+                                    <Button Text="Hủy yêu cầu" Style="{StaticResource SmallDangerButton}" HorizontalOptions="Start"
+                                            IsVisible="{Binding IsPending}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WalletViewModel}}, Path=CancelRequestCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Sổ giao dịch" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
+                <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Entries}" Margin="0,0,0,16">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:WalletEntryItem">
+                            <Border Padding="12,10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding Type}" FontAttributes="Bold" />
+                                        <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" FontSize="11" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding AmountText}" TextColor="{Binding AmountColor}"
+                                           FontAttributes="Bold" VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

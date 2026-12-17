@@ -27,6 +27,7 @@ public class NotificationItem
         "chat" => "💬",
         "group" => "👥",
         "tournament" => "🏆",
+        "wallet" => "💰",
         _ => "🔔"
     };
 

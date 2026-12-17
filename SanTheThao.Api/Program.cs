@@ -544,6 +544,7 @@ app.MapTournamentEndpoints();
 app.MapChatEndpoints();
 app.MapSafetyEndpoints();
 app.MapHub<ChatHub>("/hubs/chat");
+app.MapWalletEndpoints();
 app.MapGet("/api/dev/version", () => "chat-nhom-v2");
 if (app.Environment.IsDevelopment())
 {

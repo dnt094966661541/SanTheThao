@@ -23,23 +23,27 @@ public partial class TournamentsViewModel : ObservableObject
 
     public ObservableCollection<TournamentItem> Items { get; } = new();
 
-    [ObservableProperty] private string sportFilter = "Tất cả";
+    [ObservableProperty] private int sportIndex;
     [ObservableProperty] private bool isRefreshing;
 
-    partial void OnSportFilterChanged(string value) => _ = LoadAsync();
+    partial void OnSportIndexChanged(int value)
+    {
+        if (value >= 0) _ = LoadAsync();
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
         try
         {
-            var list = await _svc.GetListAsync(SportFilter);
+            var sport = SportIndex >= 0 && SportIndex < SportFilters.Count ? SportFilters[SportIndex] : "Tất cả";
+            var list = await _svc.GetListAsync(sport);
             Items.Clear();
             foreach (var t in list) Items.Add(t);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Lỗi kết nối", "Không tải được danh sách giải. Bạn kiểm tra API đã chạy chưa.", "OK");
+            await Shell.Current.DisplayAlertAsync("Không tải được danh sách giải", ex.Message, "OK");
         }
         IsRefreshing = false;
     }

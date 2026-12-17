@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SanTheThao.ViewModels"
+             xmlns:models="clr-namespace:SanTheThao.Models"
+             x:Class="SanTheThao.Views.AdminWithdrawalsPage"
+             x:DataType="vm:AdminWithdrawalsViewModel"
+             Title="Yêu cầu rút tiền">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <CollectionView ItemsSource="{Binding Items}" Margin="16,12,16,0">
+            <CollectionView.Header>
+                <Label Text="{Binding SummaryText}" FontAttributes="Bold" Margin="0,0,0,10" />
+            </CollectionView.Header>
+            <CollectionView.EmptyView>
+                <Label Text="Chưa có yêu cầu rút tiền nào." Style="{StaticResource SubLabel}"
+                       HorizontalOptions="Center" Margin="0,40" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:WithdrawalItem">
+                    <Border Margin="0,0,0,10" Padding="14">
+                        <VerticalStackLayout Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding AdminTitle}" FontAttributes="Bold" />
+                                <Border Grid.Column="1" StrokeThickness="0" Padding="8,3" StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{Binding StatusBackColor}">
+                                    <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold" TextColor="{Binding StatusColor}" />
+                                </Border>
+                            </Grid>
+                            <Label Text="{Binding Detail}" Style="{StaticResource SubLabel}" FontSize="12" />
+                            <Label Text="{Binding NoteText}" Style="{StaticResource SubLabel}" FontSize="12" IsVisible="{Binding HasNote}" />
+                            <FlexLayout Wrap="Wrap" IsVisible="{Binding IsPending}" Margin="0,4,0,0">
+                                <Button Text="Mã QR" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AdminWithdrawalsViewModel}}, Path=ShowQrCommand}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Đã chuyển tiền" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AdminWithdrawalsViewModel}}, Path=PaidCommand}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Text="Từ chối" Style="{StaticResource SmallDangerButton}" Margin="0,0,8,6"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AdminWithdrawalsViewModel}}, Path=RejectCommand}"
+                                        CommandParameter="{Binding .}" />
+                            </FlexLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

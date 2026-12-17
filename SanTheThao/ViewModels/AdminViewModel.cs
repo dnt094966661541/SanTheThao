@@ -94,4 +94,6 @@ public partial class AdminViewModel : ObservableObject
     private Task ApplicationsAsync() => Shell.Current.GoToAsync("AdminApplications");
     [RelayCommand]
     private Task RefundsAsync() => Shell.Current.GoToAsync("AdminRefunds");
+    [RelayCommand]
+    private Task WithdrawalsAsync() => Shell.Current.GoToAsync("AdminWithdrawals");
 }

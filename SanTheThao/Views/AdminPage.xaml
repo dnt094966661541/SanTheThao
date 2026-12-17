@@ -68,8 +68,12 @@
                 <Button Text="Hồ sơ đăng ký chủ sân" Command="{Binding ApplicationsCommand}" />
                 <Button Text="Xem tất cả đơn đặt" Style="{StaticResource OutlineButton}"
                         Command="{Binding AllBookingsCommand}" />
-                <Button Text="↩️  Hoàn tiền nhóm" Style="{StaticResource OutlineButton}"
-                        Command="{Binding RefundsCommand}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0" Text="↩️  Hoàn tiền nhóm" Style="{StaticResource OutlineButton}"
+                            Command="{Binding RefundsCommand}" />
+                    <Button Grid.Column="1" Text="💸  Yêu cầu rút tiền" Style="{StaticResource OutlineButton}"
+                            Command="{Binding WithdrawalsCommand}" />
+                </Grid>
 
                 <Label Text="Tài khoản" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
             </VerticalStackLayout>

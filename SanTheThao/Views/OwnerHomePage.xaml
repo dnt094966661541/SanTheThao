@@ -85,6 +85,8 @@
                 <Button Text="💡  Gợi ý cho sân của bạn" Style="{StaticResource OutlineButton}"
                         Command="{Binding InsightsCommand}" />
 
+                <Button Text="💰  Ví và rút tiền" Style="{StaticResource OutlineButton}"
+                        Command="{Binding WalletCommand}" />
                 <Label Text="Danh sách sân" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
             </VerticalStackLayout>
         </CollectionView.Header>

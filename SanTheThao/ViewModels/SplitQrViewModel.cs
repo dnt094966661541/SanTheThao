@@ -20,7 +20,7 @@ public partial class SplitQrViewModel : ObservableObject
 
         var png = value.Png;
         QrImage = ImageSource.FromStream(() => new MemoryStream(png));
-        TitleText = $"Chuyển khoản cho người đặt sân · {value.MemberName}";
+        TitleText = $"Chuyển khoản · {value.MemberName}";
         AmountText = $"{value.Amount:N0} đ";
         DetailText = $"{value.BankName} · {value.Account}"
                      + (string.IsNullOrWhiteSpace(value.AccountName) ? "" : $"\n{value.AccountName}")

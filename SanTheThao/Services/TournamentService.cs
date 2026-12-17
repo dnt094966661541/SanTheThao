@@ -6,7 +6,7 @@ namespace SanTheThao.Services;
 public class TournamentService(HttpClient http) : ITournamentService
 {
     public async Task<List<TournamentItem>> GetListAsync(string sport) =>
-        await http.GetFromJsonAsync<List<TournamentItem>>($"api/tournaments?sport={Uri.EscapeDataString(sport)}") ?? new();
+        await http.GetFromJsonAsync<List<TournamentItem>>($"api/tournaments?sport={Uri.EscapeDataString(sport ?? "")}") ?? new();
 
     public async Task<TournamentDetail?> GetAsync(Guid id) =>
         await http.GetFromJsonAsync<TournamentDetail>($"api/tournaments/{id}");

@@ -52,6 +52,9 @@ namespace SanTheThao
             Routing.RegisterRoute("Tournaments", typeof(TournamentsPage));
             Routing.RegisterRoute("TournamentCreate", typeof(TournamentCreatePage));
             Routing.RegisterRoute("TournamentDetail", typeof(TournamentDetailPage));
+            Routing.RegisterRoute("Wallet", typeof(WalletPage));
+            Routing.RegisterRoute("Withdraw", typeof(WithdrawPage));
+            Routing.RegisterRoute("AdminWithdrawals", typeof(AdminWithdrawalsPage));
         }
 
         // Chủ sân thấy tab Quản lý, quản trị viên thấy tab Quản trị

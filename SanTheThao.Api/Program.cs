@@ -236,28 +236,27 @@ app.MapPost("/api/auth/login", async (
 
 // ---------- Sân công khai ----------
 app.MapGet("/api/venues", async (AppDbContext db) =>
-    await db.Venues
-        .AsNoTracking()
-        .Where(v => v.IsActive)
-        .ToListAsync());
+    await db.Venues.AsNoTracking().Where(v => v.IsActive).ToListAsync());
 
-app.MapGet("/api/venues/{id:int}", async (
-    int id,
-    AppDbContext db) =>
-    await db.Venues
-        .AsNoTracking()
-        .FirstOrDefaultAsync(v => v.Id == id && v.IsActive) is Venue v
-            ? Results.Ok(v)
-            : Results.NotFound());
+app.MapGet("/api/venues/{id:int}", async (int id, AppDbContext db) =>
+    await db.Venues.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id && v.IsActive) is Venue v
+        ? Results.Ok(v)
+        : Results.NotFound());
 
-app.MapGet("/api/venues/{id:int}/booked-hours", async (
-    int id,
-    DateTime date,
-    AppDbContext db) =>
-    await db.BookingSlots
-        .Where(s => s.VenueId == id && s.Date == date.Date)
-        .Select(s => s.Hour)
-        .ToListAsync());
+app.MapGet("/api/venues/{id:int}/booked-hours", async (int id, DateTime date, AppDbContext db) =>
+{
+    var d = date.Date;
+    var booked = await db.BookingSlots.AsNoTracking()
+        .Where(s => s.VenueId == id && s.Date == d).Select(s => s.Hour).ToListAsync();
+
+    // Giờ chủ sân đóng cửa cũng coi như đã kín
+    var closures = await db.VenueClosures.AsNoTracking()
+        .Where(c => c.VenueId == id && c.Date == d).ToListAsync();
+    foreach (var c in closures)
+        for (var h = c.FromHour; h < c.ToHour; h++) booked.Add(h);
+
+    return booked.Distinct().ToList();
+});
 
 // ---------- Đơn đặt sân ----------
 app.MapGet("/api/bookings", async (
@@ -281,7 +280,6 @@ app.MapGet("/api/bookings", async (
     return list.Select(BookingDto.From);
 }).RequireAuthorization();
 
-// Tạo đơn đặt sân có hỗ trợ mã giảm giá và thanh toán.
 app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me, AppDbContext db, IConfiguration config) =>
 {
     var uid = UserIdOf(me);
@@ -294,24 +292,27 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
     if (req.Date.Date < DateTime.Today)
         return Results.BadRequest("Không đặt được ngày đã qua.");
 
-    // Không cho đặt khung giờ đã kết thúc (giờ đang diễn ra thì vẫn đặt được)
     if (hours.Any(h => req.Date.Date.AddHours(h + 1) <= DateTime.Now))
         return Results.BadRequest("Có khung giờ đã qua, bạn hãy chọn giờ khác.");
 
+    // Sân bị ẩn hoặc tạm dừng thì không nhận đặt
     var venue = await db.Venues.FindAsync(req.VenueId);
     if (venue is null || !venue.IsActive)
-        return Results.NotFound("Không tìm thấy sân.");
+        return Results.NotFound("Sân này hiện không nhận đặt chỗ.");
 
-    var method = (req.PaymentMethod ?? "cash").Trim().ToLowerInvariant() == "vnpay" ? "vnpay" : "cash";
-    if (method == "vnpay" && !VnPayOptions.From(config).IsConfigured)
-        return Results.BadRequest("Thanh toán VNPay chưa được cấu hình trên máy chủ. Bạn hãy chọn thanh toán tiền mặt.");
-
-    // Sân đóng cửa (mưa, bảo trì) thì không đặt được
+    // Chủ sân đóng cửa (mưa, bảo trì) ở khung giờ này thì không nhận đặt
     var closures = await db.VenueClosures.AsNoTracking()
         .Where(c => c.VenueId == venue.Id && c.Date == req.Date.Date).ToListAsync();
     var closedHour = hours.FirstOrDefault(h => closures.Any(c => h >= c.FromHour && h < c.ToHour));
     if (closedHour != 0)
-        return Results.BadRequest($"Sân đóng cửa lúc {closedHour}h ({closures.First().Reason.ToLower()}). Bạn hãy chọn giờ khác.");
+    {
+        var why = closures.First(c => closedHour >= c.FromHour && closedHour < c.ToHour).Reason.ToLower();
+        return Results.BadRequest($"Sân đóng cửa lúc {closedHour}h ({why}). Bạn hãy chọn giờ khác.");
+    }
+
+    var method = (req.PaymentMethod ?? "cash").Trim().ToLowerInvariant() == "vnpay" ? "vnpay" : "cash";
+    if (method == "vnpay" && !VnPayOptions.From(config).IsConfigured)
+        return Results.BadRequest("Thanh toán VNPay chưa được cấu hình trên máy chủ. Bạn hãy chọn thanh toán tiền mặt.");
 
     // Server tự tính tiền (đã áp quy tắc giảm/tăng giá của chủ sân), không tin số tiền từ app gửi lên
     var rules = await db.PriceRules.AsNoTracking().Where(r => r.VenueId == venue.Id && r.IsActive).ToListAsync();
@@ -320,7 +321,6 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
     Promotion? promo = null;
     decimal discount = 0;
     var code = (req.PromoCode ?? "").Trim().ToUpperInvariant();
-
     if (code != "")
     {
         promo = await db.Promotions.FirstOrDefaultAsync(p => p.Code == code);
@@ -364,8 +364,7 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
         }).ToList()
     };
 
-    // Trừ lượt dùng mã và lưu đơn trong cùng một giao dịch:
-    // nếu đơn bị trùng giờ thì lượt dùng mã cũng được trả lại.
+    // Trừ lượt dùng mã và lưu đơn trong cùng một giao dịch
     await using var tx = await db.Database.BeginTransactionAsync();
 
     if (promo != null)
@@ -373,15 +372,13 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
         var updated = await db.Promotions
             .Where(p => p.Id == promo.Id && (p.UsageLimit == 0 || p.UsedCount < p.UsageLimit))
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedCount, p => p.UsedCount + 1));
-
         if (updated == 0)
             return Results.BadRequest("Mã giảm giá đã hết lượt dùng.");
     }
 
     db.Bookings.Add(booking);
 
-    // Đơn tiền mặt có hiệu lực ngay nên báo cho chủ sân luôn.
-    // Đơn VNPay thì báo sau khi thanh toán thành công.
+    // Đơn tiền mặt có hiệu lực ngay nên báo cho chủ sân luôn. Đơn VNPay thì báo sau khi thanh toán.
     if (method == "cash" && venue.OwnerId != null)
     {
         var who = me.FindFirst("name")?.Value ?? "Một khách";
@@ -406,7 +403,6 @@ app.MapPost("/api/bookings", async (CreateBookingRequest req, ClaimsPrincipal me
     }
 
     booking.Venue = venue;
-
     return Results.Ok(BookingDto.From(booking));
 }).RequireAuthorization();
 
@@ -559,4 +555,5 @@ if (app.Environment.IsDevelopment())
             .Select(g => new { g.Id, g.Name, Members = db.GroupMembers.Count(m => m.GroupId == g.Id) })
             .ToListAsync());
 }
+
 app.Run();

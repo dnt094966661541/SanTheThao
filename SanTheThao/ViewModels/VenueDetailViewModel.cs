@@ -134,9 +134,11 @@ public partial class VenueDetailViewModel : ObservableObject
     private async Task LoadSlotsAsync()
     {
         if (Venue == null) return;
+
         List<HourInfo> hours;
         try { hours = await _schedule.GetHoursAsync(Venue.Id, SelectedDate); }
         catch (Exception) { hours = new(); }
+
         Slots.Clear();
         foreach (var h in hours)
         {
